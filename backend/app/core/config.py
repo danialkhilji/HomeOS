@@ -26,5 +26,9 @@ class Settings(BaseSettings):
     WEATHER_LONGITUDE: float = -0.1278
     WEATHER_CACHE_MINUTES: int = 30
 
+    # Docker Compose passes this to the container as TZ. Declared here so a copied
+    # .env.example is accepted; the app itself uses the process time zone.
+    TIMEZONE: str | None = None
+
 
 settings = Settings()

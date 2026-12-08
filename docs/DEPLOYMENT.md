@@ -24,6 +24,14 @@ WEATHER_LONGITUDE=your_longitude
 
 To find your coordinates, search your city name on Google Maps and copy the latitude/longitude from the URL.
 
+Set your time zone too. It decides when the daily and weekly task resets run, and what counts as today for birthdays and bin collections:
+
+```
+TIMEZONE=Europe/London
+```
+
+Use a name from the [tz database list](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones), such as `America/New_York` or `Asia/Karachi`. If it's left out, HomeOS uses `Europe/London`. If it's misspelled, the backend won't start, and `docker compose logs backend` shows a time zone error. Once it's running, the "Starting HomeOS" log line shows the time zone in use.
+
 ### Prayer Times
 
 Prayer times are fetched from the [Aladhan API](https://aladhan.com/prayer-times-api) for your coordinates. Adjust them under **Settings → Prayer Times**:
