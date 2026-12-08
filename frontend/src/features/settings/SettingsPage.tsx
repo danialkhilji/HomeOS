@@ -12,6 +12,7 @@ import StoreModal from "./StoreModal";
 import StoreList from "./StoreList";
 import BinModal from "./BinModal";
 import BinList from "./BinList";
+import PrayerSettingsCard from "./PrayerSettingsCard";
 import AddQuickAddModal from "./AddQuickAddModal";
 import { toDateKey, parseLocalDate, addDays, nextCollectionDate, weekLabel, upcomingWeekLabel, formatShortDate } from "../dashboard/binDates";
 import type { CreateBinPayload } from "../../api/bins";
@@ -161,6 +162,8 @@ export default function SettingsPage() {
             </div>
           )}
         </Card>
+
+        <PrayerSettingsCard />
 
         <Card title="Bin Collection">
           <div className="space-y-5">

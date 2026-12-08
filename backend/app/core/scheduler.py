@@ -29,11 +29,7 @@ async def _run_job(
 async def run_prayer_refresh() -> None:
     from app.modules.prayer.service import fetch_prayer_times
 
-    logger.info("Scheduled prayer times refresh triggered")
-    try:
-        await fetch_prayer_times()
-    except Exception:
-        logger.exception("Scheduled prayer times refresh failed")
+    await _run_job("prayer times refresh", fetch_prayer_times)
 
 
 async def run_recurrence_reset() -> None:
