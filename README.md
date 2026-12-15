@@ -52,7 +52,7 @@ Built for our own family kitchen, where it runs every day on an old laptop and a
 
 ## What You Need
 
-- A computer that stays on at home and runs Docker, such as an old laptop or a mini PC with Linux
+- A computer that stays on at home and runs Docker, such as an old laptop, a mini PC with Linux or a 64-bit Raspberry Pi
 - A touchscreen or tablet for the display, opening HomeOS in its browser
 - Optionally, phones for checking lists on the go
 
@@ -64,13 +64,13 @@ cd HomeOS
 cp .env.example .env
 ```
 
-Edit `.env` and set `WEATHER_LATITUDE`, `WEATHER_LONGITUDE` and `TIMEZONE` for your home, then start it:
+Edit `.env` and set `WEATHER_LATITUDE`, `WEATHER_LONGITUDE` and `TIMEZONE` for your home, then start it. Docker downloads ready-made images, so there's nothing to build:
 
 ```bash
-docker compose up --build -d
+docker compose up -d
 ```
 
-Open `http://localhost` on the same machine, or the machine's IP address from a tablet or phone on your Wi-Fi. The [Deployment Guide](docs/DEPLOYMENT.md) covers auto-start, phone access and backups.
+Open `http://localhost` on the same machine, or the machine's IP address from a tablet or phone on your Wi-Fi. The [Deployment Guide](docs/DEPLOYMENT.md) covers updating, auto-start, phone access and backups.
 
 ## Tech Stack
 
