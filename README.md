@@ -1,35 +1,60 @@
 # HomeOS
 
-A self-hosted family operating system for a kitchen touchscreen. Manages household tasks, shopping lists, notes, prayer times, bin collections, and birthdays from a single shared display.
+A self-hosted family dashboard for a kitchen touchscreen. Chores, shopping lists, notes, calendar, prayer times and bin collections on one shared screen, running on a spare computer at home.
+
+Built for our own family kitchen, where it runs every day on an old laptop and a tablet.
+
+<!-- Demo GIF goes here once recorded; it replaces the screenshot below -->
+<p align="center">
+  <img src="docs/screenshots/dashboard.jpeg" width="420" alt="HomeOS dashboard with weather, calendar, prayer times and bin collection" />
+</p>
+
+## Features
+
+- **Dashboard** with weather, calendar, prayer times, bin collection, tasks, shopping and notes on one screen, refreshing on its own
+- **Chores** you can assign to family members, repeat daily, weekly or monthly, rotate each week, and set reminders for
+- **Shopping lists** grouped by store, with quick-add buttons and drag to reorder
+- **Calendar** showing each day's tasks, plus yearly birthdays and an upcoming birthdays card
+- **Notes** shared by everyone in the house
+- **Prayer times** using the calculation method for your location, with Hanafi or Standard Asr, per-prayer adjustments and the Hijri date
+- **Bin collection** for weekly or alternating bins. Tap a bin once it's out and it shows on every screen.
+- **Phone access** by adding it to your home screen, and from outside the house with Tailscale
+- **Touch-first design** with big buttons, long-press to edit, pull to refresh and swipe through the calendar
+
+## Why HomeOS
+
+- Free, with no subscription and no account to sign up for
+- Your tasks, lists, notes and birthdays stay on your own machine. The only outside calls are for weather ([Open-Meteo](https://open-meteo.com)) and prayer times ([AlAdhan](https://aladhan.com/prayer-times-api)), which send your coordinates.
+- No API keys to set up
+- Runs on hardware you probably already have
+- A self-hosted alternative to Skylight and DAKboard
 
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/dashboard.jpeg" width="380" alt="Dashboard with weather, calendar, prayer times and bin collection" />
   <img src="docs/screenshots/dashboard-scrolled.jpeg" width="380" alt="Dashboard scrolled to tasks, shopping list and notes" />
-</p>
-
-<p align="center">
   <img src="docs/screenshots/calendar.jpeg" width="380" alt="Calendar" />
+</p>
+
+<p align="center">
   <img src="docs/screenshots/tasks.jpeg" width="380" alt="Tasks" />
-</p>
-
-<p align="center">
   <img src="docs/screenshots/shopping.jpeg" width="380" alt="Shopping" />
-  <img src="docs/screenshots/settings.jpeg" width="380" alt="Settings with household members and stores" />
 </p>
 
 <p align="center">
+  <img src="docs/screenshots/settings.jpeg" width="380" alt="Settings with household members and stores" />
   <img src="docs/screenshots/settings-1.jpeg" width="380" alt="Bin collection settings" />
+</p>
+
+<p align="center">
   <img src="docs/screenshots/settings-2.jpeg" width="380" alt="Quick-add items settings" />
 </p>
 
-## Tech Stack
+## What You Need
 
-- **Frontend:** React, TypeScript, Vite, Tailwind CSS
-- **Backend:** Python 3.12, FastAPI, SQLAlchemy, SQLite
-- **Infrastructure:** Docker, Docker Compose
-- **Target Device:** Linux Mini PC + touchscreen display
+- A computer that stays on at home and runs Docker, such as an old laptop or a mini PC with Linux
+- A touchscreen or tablet for the display, opening HomeOS in its browser
+- Optionally, phones for checking lists on the go
 
 ## Quick Start
 
@@ -37,8 +62,25 @@ A self-hosted family operating system for a kitchen touchscreen. Manages househo
 git clone https://github.com/danialkhilji/HomeOS.git
 cd HomeOS
 cp .env.example .env
-docker compose up --build
 ```
+
+Edit `.env` and set `WEATHER_LATITUDE`, `WEATHER_LONGITUDE` and `TIMEZONE` for your home, then start it:
+
+```bash
+docker compose up --build -d
+```
+
+Open `http://localhost` on the same machine, or the machine's IP address from a tablet or phone on your Wi-Fi. The [Deployment Guide](docs/DEPLOYMENT.md) covers auto-start, phone access and backups.
+
+## Tech Stack
+
+- **Frontend:** React, TypeScript, Vite, Tailwind CSS
+- **Backend:** Python 3.12, FastAPI, SQLAlchemy, SQLite
+- **Infrastructure:** Docker, Docker Compose
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. See [Contributing](CONTRIBUTING.md) to get started. If HomeOS is useful in your home, a star on GitHub helps other families find it.
 
 ## Documentation
 

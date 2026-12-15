@@ -106,6 +106,24 @@ export interface PrayerTimes {
   prayers: PrayerTime[];
   current_prayer: string | null;
   hijri_date: string | null;
+  method_name: string | null;
+}
+
+export interface PrayerSettings {
+  // null = Auto, the nearest calculation authority for the location
+  method: number | null;
+  // 0 = Standard (Shafi, Maliki, Hanbali), 1 = Hanafi
+  school: 0 | 1;
+  fajr_offset: number;
+  dhuhr_offset: number;
+  asr_offset: number;
+  maghrib_offset: number;
+  isha_offset: number;
+}
+
+export interface CalculationMethod {
+  id: number;
+  name: string;
 }
 
 export type BinIconType = "general" | "garden" | "recycling" | "paper" | "food";

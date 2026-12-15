@@ -24,14 +24,23 @@ WEATHER_LONGITUDE=your_longitude
 
 To find your coordinates, search your city name on Google Maps and copy the latitude/longitude from the URL.
 
+Set your time zone too. It decides when the daily and weekly task resets run, and what counts as today for birthdays and bin collections:
+
+```
+TIMEZONE=Europe/London
+```
+
+Use a name from the [tz database list](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones), such as `America/New_York` or `Asia/Karachi`. If it's left out, HomeOS uses `Europe/London`. If it's misspelled, the backend won't start, and `docker compose logs backend` shows a time zone error. Once it's running, the "Starting HomeOS" log line shows the time zone in use.
+
 ### Prayer Times
 
-Prayer times are fetched from the [Aladhan API](https://aladhan.com/prayer-times-api) using:
+Prayer times are fetched from the [Aladhan API](https://aladhan.com/prayer-times-api) for your coordinates. Adjust them under **Settings → Prayer Times**:
 
-- **Method 15** (Moonsighting Committee Worldwide) — closest to UK mosque timetables for Fajr
-- **Hanafi school** — for later Asr times matching most UK mosques
+- **Calculation method** — defaults to Auto, which uses the nearest authority for your location (for example ISNA in North America, Muslim World League in the UK). Pick a specific method if your mosque uses a different one.
+- **Asr calculation** — Standard (Shafi, Maliki, Hanbali) or Hanafi, which gives a later Asr time.
+- **Adjust times** — add or subtract minutes per prayer to match your local mosque's timetable.
 
-Times refresh automatically at 1am daily. The next upcoming prayer is highlighted on the dashboard. These are calculated astronomical times, so they may differ by a few minutes from your local mosque's posted times.
+Times refresh automatically at 1am daily and straight away when you change a setting. The current prayer is highlighted on the dashboard using your location's time zone. These are calculated astronomical times, so they may differ by a few minutes from your local mosque's posted times.
 
 Start the app in the background:
 

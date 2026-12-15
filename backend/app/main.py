@@ -1,3 +1,4 @@
+import os
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
@@ -21,7 +22,12 @@ logger = get_logger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     setup_logging()
-    logger.info("Starting %s v%s", settings.APP_NAME, settings.VERSION)
+    logger.info(
+        "Starting %s v%s (time zone: %s)",
+        settings.APP_NAME,
+        settings.VERSION,
+        os.environ.get("TZ", "system default"),
+    )
     setup_scheduler()
     yield
     shutdown_scheduler()
