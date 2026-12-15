@@ -1,0 +1,15 @@
+# Builds the images from source instead of pulling the published ones.
+# Use it together with docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build -d
+services:
+  backend:
+    image: homeos-backend:dev
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+
+  frontend:
+    image: homeos-frontend:dev
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile

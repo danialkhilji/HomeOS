@@ -25,11 +25,13 @@ Frontend runs at `http://localhost:5173`
 
 ### Docker (recommended)
 
-Run the entire app with a single command:
+Build and run the entire app from your local source:
 
 ```bash
-docker compose up --build
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 ```
+
+`docker-compose.yml` on its own pulls the published release images, so it won't include your local changes. The dev file builds from source and tags the images `homeos-backend:dev` and `homeos-frontend:dev`.
 
 App runs at `http://localhost`. Backend on port 8000, frontend on port 80 via nginx.
 
@@ -46,7 +48,7 @@ ln -sf $(brew --prefix)/bin/docker-compose ~/.docker/cli-plugins/docker-compose
 colima start
 ```
 
-Then `docker compose up --build` works as normal. To stop Colima when done: `colima stop`.
+Then the Docker command above works as normal. To stop Colima when done: `colima stop`.
 
 ## Run Tests
 

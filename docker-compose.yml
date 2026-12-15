@@ -1,8 +1,8 @@
+# Uses the images published with each GitHub release.
+# To build from source instead, see docker-compose.dev.yml.
 services:
   backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
+    image: ghcr.io/danialkhilji/homeos-backend:latest
     ports:
       - "8000:8000"
     volumes:
@@ -24,9 +24,7 @@ services:
     mem_limit: 512m
 
   frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
+    image: ghcr.io/danialkhilji/homeos-frontend:latest
     ports:
       - "80:80"
     depends_on:

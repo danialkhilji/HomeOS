@@ -42,10 +42,10 @@ Prayer times are fetched from the [Aladhan API](https://aladhan.com/prayer-times
 
 Times refresh automatically at 1am daily and straight away when you change a setting. The current prayer is highlighted on the dashboard using your location's time zone. These are calculated astronomical times, so they may differ by a few minutes from your local mosque's posted times.
 
-Start the app in the background:
+Start the app in the background. Docker downloads the ready-made images for your machine (Intel/AMD or 64-bit ARM such as a Raspberry Pi), so there's nothing to build:
 
 ```bash
-docker compose up --build -d
+docker compose up -d
 ```
 
 Open `http://localhost` in a browser. To access from other devices on the same network, use the machine's IP address.
@@ -55,11 +55,17 @@ Open `http://localhost` in a browser. To access from other devices on the same n
 ```bash
 cd HomeOS
 git pull
-docker compose down
-docker compose up --build -d
+docker compose pull
+docker compose up -d
 ```
 
-Your data (members, tasks, shopping, notes) is stored on a Docker volume and is preserved across updates.
+`git pull` picks up any changes to the Compose file and docs, `docker compose pull` downloads the latest images, and `docker compose up -d` restarts anything that changed. Your data (members, tasks, shopping, notes) is stored on a Docker volume and is preserved across updates.
+
+To build from source instead of using the published images, add the development Compose file:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build -d
+```
 
 ## Auto-start after reboot
 
@@ -121,7 +127,8 @@ The app opens fullscreen without a browser address bar, with the HomeOS icon on 
 ## Useful commands
 
 ```bash
-docker compose up --build -d   # start in background
+docker compose up -d            # start in background
+docker compose pull             # download the latest images
 docker compose down             # stop
 docker compose logs -f          # view live logs
 docker compose ps               # check container status
