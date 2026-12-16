@@ -10,13 +10,13 @@ Follow the [Development Guide](docs/DEVELOPMENT.md) to set up the project locall
 
 1. **Fork** the repository on GitHub
 2. **Clone** your fork locally
-3. **Create a branch** from `main` with a descriptive name:
+3. **Create a branch** from `develop` (it has the latest changes; `main` only moves on releases) with a descriptive name:
    - Features: `add-meal-planner`, `add-ai-assistant`
    - Fixes: `fix-prayer-time-offset`, `fix-calendar-swipe`
    - Improvements: `improve-weather-card`, `refactor-task-modal`
 4. **Work** on your branch, committing as you go
 5. **Push** your branch to your fork
-6. **Open a Pull Request** targeting the `develop` branch
+6. **Open a Pull Request** targeting the `develop` branch. CI runs the backend tests, lint and frontend build on it automatically
 
 ## Code Conventions
 
@@ -36,7 +36,7 @@ Follow the [Development Guide](docs/DEVELOPMENT.md) to set up the project locall
 
 ## Testing
 
-- All backend tests must pass before submitting a PR: `pytest tests/ -v`
+- All backend tests must pass before submitting a PR: `pytest tests/ -v` (they use a temporary database, so your local data is safe)
 - TypeScript must compile cleanly: `npx tsc --noEmit`
 - Frontend must build: `npm run build`
 - The pre-push hook runs all three checks automatically

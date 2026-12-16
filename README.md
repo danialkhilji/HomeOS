@@ -43,10 +43,11 @@ Built for our own family kitchen, where it runs every day on an old laptop and a
 
 <p align="center">
   <img src="docs/screenshots/settings.jpeg" width="380" alt="Settings with household members and stores" />
-  <img src="docs/screenshots/settings-1.jpeg" width="380" alt="Bin collection settings" />
+  <img src="docs/screenshots/settings-prayer.jpeg" width="380" alt="Prayer time settings with calculation method, Asr school and per-prayer adjustments" />
 </p>
 
 <p align="center">
+  <img src="docs/screenshots/settings-1.jpeg" width="380" alt="Bin collection settings" />
   <img src="docs/screenshots/settings-2.jpeg" width="380" alt="Quick-add items settings" />
 </p>
 
@@ -71,6 +72,13 @@ docker compose up -d
 ```
 
 Open `http://localhost` on the same machine, or the machine's IP address from a tablet or phone on your Wi-Fi. The [Deployment Guide](docs/DEPLOYMENT.md) covers updating, auto-start, phone access and backups.
+
+## Security
+
+HomeOS has no login. Anyone who can open it can see and change everything, so:
+
+- Keep it on your home Wi-Fi, and use [Tailscale](docs/DEPLOYMENT.md#remote-access-with-tailscale) to reach it from outside the house
+- Never open it to the internet with port forwarding or a public reverse proxy
 
 ## Tech Stack
 

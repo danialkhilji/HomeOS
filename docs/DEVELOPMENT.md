@@ -97,6 +97,8 @@ Or on GitHub: Releases → Draft a new release → type the new tag (e.g. `v1.4`
 
 5. Check the "Publish Docker images" run in the Actions tab (about 10 minutes). The first time, set the `homeos-backend` and `homeos-frontend` packages to public in their package settings.
 
+To check the Docker workflow still works without publishing anything, for example after changing it, open Actions → Publish Docker images → Run workflow. It builds both images exactly like a release but uploads nothing.
+
 Version format is two numbers (e.g. v1.0, v1.1, v1.4). Bump the second number for new features, use a third number for bug fixes if needed (e.g. v1.4.1).
 
 ## Project Structure
