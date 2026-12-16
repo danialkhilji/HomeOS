@@ -3,14 +3,13 @@
 services:
   backend:
     image: ghcr.io/danialkhilji/homeos-backend:latest
-    ports:
-      - "8000:8000"
+    # No published port: the backend is only reachable through the frontend's /api proxy,
+    # so the site and API share one address and no cross-site (CORS) access is needed
     volumes:
       - sqlite-data:/app/data
     environment:
       - DATABASE_URL=sqlite+aiosqlite:///./data/homeos.db
       - DEBUG=False
-      - CORS_ORIGINS=["*"]
       - WEATHER_LATITUDE=${WEATHER_LATITUDE:-51.5074}
       - WEATHER_LONGITUDE=${WEATHER_LONGITUDE:--0.1278}
       - TZ=${TIMEZONE:-Europe/London}
