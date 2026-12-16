@@ -1,5 +1,35 @@
 # Changelog
 
+## v1.7
+
+### Security
+- The backend API is no longer published on port 8000 and no longer allows every website through CORS. It's reachable only through the app on port 80
+- README and Deployment Guide explain that HomeOS has no login, so it should stay on your home network or Tailscale
+
+### Bug Fixes
+- Phone photos over 1 MB failed to upload as avatars because of nginx's default upload limit. The limit is now 6 MB, and the backend still caps avatars at 5 MB
+
+### Improvements
+- README screenshots refreshed with a demo household, plus a new Prayer Times settings screenshot
+- `.env.example` trimmed to the settings Docker users set: coordinates and time zone
+- CONTRIBUTING.md now says to branch from `develop`
+
+### Tests
+- Backend tests use a temporary database and avatar folder, so running them no longer wipes your local `homeos.db` or avatars
+- 209 backend tests
+
+### Infrastructure
+- GitHub Actions and the frontend build moved to Node 24 — Node 20 is deprecated on GitHub Actions and Node 22 reaches end of life in April 2027
+- Docker actions updated to setup-qemu v4, setup-buildx v4, login v4 and build-push v7, and `setup-python` to v7
+- "Publish Docker images" has a Run workflow button for a build-only practice run that uploads nothing
+- CI runs on pull requests into `develop`
+
+### Upgrading
+- Port 8000 is no longer published. If you called the API directly on `http://<server>:8000`, use `http://<server>/api/...` instead
+- Update as usual with `git pull`, `docker compose pull` and `docker compose up -d`
+
+---
+
 ## v1.6
 
 ### New Features
