@@ -72,6 +72,13 @@ docker compose up -d
 
 Open `http://localhost` on the same machine, or the machine's IP address from a tablet or phone on your Wi-Fi. The [Deployment Guide](docs/DEPLOYMENT.md) covers updating, auto-start, phone access and backups.
 
+## Security
+
+HomeOS has no login. Anyone who can open it can see and change everything, so:
+
+- Keep it on your home Wi-Fi, and use [Tailscale](docs/DEPLOYMENT.md#remote-access-with-tailscale) to reach it from outside the house
+- Never open it to the internet with port forwarding or a public reverse proxy
+
 ## Tech Stack
 
 - **Frontend:** React, TypeScript, Vite, Tailwind CSS

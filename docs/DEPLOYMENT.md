@@ -7,6 +7,14 @@ Deploy HomeOS on a dedicated Linux machine (Mini PC, old laptop, etc.).
 - Linux with Docker and Docker Compose installed
 - Git installed
 
+## Security
+
+HomeOS has no accounts or passwords. Anyone who can reach it can read and change tasks, lists, notes, birthdays and settings.
+
+- Only the app on port 80 is published. The backend API is reachable only through it, and other websites can't call it from your browser.
+- Keep HomeOS on your home network. To use it away from home, use [Tailscale](#remote-access-with-tailscale), which doesn't open any ports on your router.
+- Don't port-forward port 80 or put HomeOS behind a public reverse proxy. If you need it on the internet, put it behind a reverse proxy that requires a login.
+
 ## First-time setup
 
 ```bash
