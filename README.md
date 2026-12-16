@@ -43,10 +43,11 @@ Built for our own family kitchen, where it runs every day on an old laptop and a
 
 <p align="center">
   <img src="docs/screenshots/settings.jpeg" width="380" alt="Settings with household members and stores" />
-  <img src="docs/screenshots/settings-1.jpeg" width="380" alt="Bin collection settings" />
+  <img src="docs/screenshots/settings-prayer.jpeg" width="380" alt="Prayer time settings with calculation method, Asr school and per-prayer adjustments" />
 </p>
 
 <p align="center">
+  <img src="docs/screenshots/settings-1.jpeg" width="380" alt="Bin collection settings" />
   <img src="docs/screenshots/settings-2.jpeg" width="380" alt="Quick-add items settings" />
 </p>
 
