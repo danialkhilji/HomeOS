@@ -1,6 +1,6 @@
 # The built site is the same on every platform, so build it once on the build machine
 # instead of again under emulation for each target platform
-FROM --platform=$BUILDPLATFORM node:22-alpine AS build
+FROM --platform=$BUILDPLATFORM node:24-alpine AS build
 
 WORKDIR /app
 

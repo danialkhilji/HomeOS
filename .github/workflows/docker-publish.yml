@@ -5,6 +5,9 @@ name: Publish Docker images
 on:
   release:
     types: [published]
+  # "Run workflow" button in the Actions tab: a practice run that builds both images
+  # exactly like a release, but uploads nothing
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -12,7 +15,7 @@ permissions:
 
 jobs:
   publish:
-    name: Publish ${{ matrix.service }}
+    name: ${{ github.event_name == 'release' && 'Publish' || 'Build check' }} ${{ matrix.service }}
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -22,13 +25,14 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
+        uses: docker/setup-qemu-action@v4
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
 
       - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v3
+        if: github.event_name == 'release'
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -38,21 +42,27 @@ jobs:
         id: image
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/homeos-${{ matrix.service }}"
-          version="${GITHUB_REF_NAME#v}"
-          tags="${image}:${version}"
-          # Pre-releases get their version tag only, so latest always points at a full release
-          if [ "${{ github.event.release.prerelease }}" != "true" ]; then
-            tags="${tags},${image}:latest"
+          if [ "$GITHUB_EVENT_NAME" = "release" ]; then
+            version="${GITHUB_REF_NAME#v}"
+            tags="${image}:${version}"
+            # Pre-releases get their version tag only, so latest always points at a full release
+            if [ "${{ github.event.release.prerelease }}" != "true" ]; then
+              tags="${tags},${image}:latest"
+            fi
+          else
+            # Practice run: a placeholder tag that is never uploaded
+            version="build-check"
+            tags="${image}:build-check"
           fi
           echo "tags=${tags}" >> "$GITHUB_OUTPUT"
           echo "version=${version}" >> "$GITHUB_OUTPUT"
 
       - name: Build and push
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.service }}
           platforms: linux/amd64,linux/arm64
-          push: true
+          push: ${{ github.event_name == 'release' }}
           tags: ${{ steps.image.outputs.tags }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
