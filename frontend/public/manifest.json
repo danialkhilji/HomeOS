@@ -4,13 +4,13 @@
   "description": "A self-hosted family operating system for your home",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#2563eb",
+  "background_color": "#F4E8D5",
+  "theme_color": "#F4E8D5",
   "orientation": "any",
   "icons": [
     {
       "src": "/homeos-app-icon.png",
-      "sizes": "240x240",
+      "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     }

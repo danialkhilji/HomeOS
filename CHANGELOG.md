@@ -1,5 +1,40 @@
 # Changelog
 
+## v1.6
+
+### New Features
+- Prayer settings in Settings — calculation method (Auto picks the nearest authority for your location), Standard or Hanafi Asr, and per-prayer adjustments of up to ±60 minutes
+- Ready-made Docker images for Intel/AMD and 64-bit ARM (such as a Raspberry Pi), published with each release, so `docker compose up -d` downloads instead of building
+- Time zone set from `TIMEZONE` in `.env` instead of being fixed to London
+
+### Improvements
+- Prayer times update straight away when settings change, and the current prayer is highlighted in your location's time zone
+- A failed prayer times fetch is retried on the next request instead of waiting for the 1am refresh
+- Caramel app icon and theme colour to match the warm ivory theme
+- README rewritten with a feature list, Why HomeOS and What You Need sections
+- Startup log shows the time zone in use
+- `docker-compose.dev.yml` for building from source
+
+### Bug Fixes
+- Quick Start failed because the placeholder coordinates in `.env.example` stopped the backend starting
+- Default longitude in `docker-compose.yml` pointed east of London (`0.1278` instead of `-0.1278`)
+- Manifest listed the app icon as 240×240 when it is 192×192
+
+### Tests
+- 209 backend tests (up from 191)
+- Added 17 prayer tests (settings, validation, request building, time zone, retry) and a check that every `.env.example` key is a known setting
+
+### Infrastructure
+- "Publish Docker images" workflow runs on every published GitHub release
+- `tzdata` listed in the backend Dockerfile
+- Frontend website built once for all platforms instead of under emulation
+
+### Upgrading
+- Prayer times now default to Auto. If you relied on the old fixed settings, set Moonsighting Committee, Hanafi, Dhuhr +5, Maghrib +5 and Isha +24 under Settings → Prayer Times
+- Switch to the published images with `git pull`, `docker compose pull` and `docker compose up -d`. Your data stays on the same volume
+
+---
+
 ## v1.5
 
 ### New Features

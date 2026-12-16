@@ -25,11 +25,13 @@ Frontend runs at `http://localhost:5173`
 
 ### Docker (recommended)
 
-Run the entire app with a single command:
+Build and run the entire app from your local source:
 
 ```bash
-docker compose up --build
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 ```
+
+`docker-compose.yml` on its own pulls the published release images, so it won't include your local changes. The dev file builds from source and tags the images `homeos-backend:dev` and `homeos-frontend:dev`.
 
 App runs at `http://localhost`. Backend on port 8000, frontend on port 80 via nginx.
 
@@ -46,7 +48,7 @@ ln -sf $(brew --prefix)/bin/docker-compose ~/.docker/cli-plugins/docker-compose
 colima start
 ```
 
-Then `docker compose up --build` works as normal. To stop Colima when done: `colima stop`.
+Then the Docker command above works as normal. To stop Colima when done: `colima stop`.
 
 ## Run Tests
 
@@ -75,24 +77,25 @@ These checks also run automatically on every `git push`. If any check fails, the
 
 When you're ready to release a new version:
 
-1. Update the version number in all 5 places:
+1. Update the version number in all 6 places:
    - `backend/app/core/config.py` — `VERSION` (e.g. `"1.4"`)
    - `backend/pyproject.toml` — `version` (e.g. `"1.4.0"`)
    - `backend/tests/test_health.py` — version assertion (e.g. `"1.4"`)
    - `frontend/package.json` — `version` (e.g. `"1.4.0"`)
+   - `frontend/package-lock.json` — the two `version` lines at the top (e.g. `"1.4.0"`). Edit them by hand, because `npm install` can add unrelated changes
    - `frontend/src/features/settings/SettingsPage.tsx` — display text (e.g. `HomeOS v1.4`)
 
 2. Update `CHANGELOG.md` with what changed in this version
 
-3. Commit, push, and merge to main
+3. Commit, push, and merge `develop` into `main`
 
-4. Tag the release on main:
+4. Publish a GitHub release from `main`. This creates the tag and starts the "Publish Docker images" workflow. Pushing a tag on its own does not.
 ```bash
-git checkout main
-git pull
-git tag v1.4
-git push origin v1.4
+gh release create v1.4 --target main --title "v1.4" --notes-file release-notes.md
 ```
+Or on GitHub: Releases → Draft a new release → type the new tag (e.g. `v1.4`), target `main`, add notes, Publish.
+
+5. Check the "Publish Docker images" run in the Actions tab (about 10 minutes). The first time, set the `homeos-backend` and `homeos-frontend` packages to public in their package settings.
 
 Version format is two numbers (e.g. v1.0, v1.1, v1.4). Bump the second number for new features, use a third number for bug fixes if needed (e.g. v1.4.1).
 
