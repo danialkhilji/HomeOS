@@ -38,6 +38,7 @@ Follow the [Development Guide](docs/DEVELOPMENT.md) to set up the project locall
 
 - All backend tests must pass before submitting a PR: `pytest tests/ -v` (they use a temporary database, so your local data is safe)
 - TypeScript must compile cleanly: `npx tsc --noEmit`
+- Frontend tests must pass: `npm test` in `frontend/` (Vitest + React Testing Library; test files sit next to the component as `*.test.tsx`)
 - Frontend must build: `npm run build`
 - The pre-push hook runs all three checks automatically
 - Add tests for new backend endpoints

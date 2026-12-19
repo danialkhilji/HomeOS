@@ -62,6 +62,16 @@ pytest tests/ -v --cov=app    # run with coverage report
 
 Tests use an in-memory SQLite database — each test gets a fresh database so tests don't interfere with each other.
 
+Frontend component tests use Vitest and React Testing Library in a jsdom environment:
+
+```bash
+cd frontend
+npm test                      # run all tests once
+npx vitest                    # watch mode while you work
+```
+
+Test files sit next to the component they cover (`TaskList.test.tsx` next to `TaskList.tsx`). Mock the functions in `src/api/` with `vi.mock` instead of calling the backend.
+
 ## Pre-Push Checks
 
 Run all checks (backend tests, frontend type check, frontend build) manually before pushing:

@@ -52,7 +52,10 @@ export function TaskRow({ task, onToggle, onEdit, onDelete }: { task: Task; onTo
       </div>
 
       <button
+        type="button"
         onClick={onToggle}
+        aria-label={`Mark ${task.title} as ${task.is_completed ? "not done" : "done"}`}
+        aria-pressed={task.is_completed}
         className={`shrink-0 transition-colors ${
           task.is_completed
             ? "text-success"
