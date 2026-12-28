@@ -39,20 +39,77 @@ function formatOffset(minutes: number): string {
 interface StepButtonProps {
   label: string;
   disabled: boolean;
-  onClick: () => void;
+  onStep: () => void;
   children: React.ReactNode;
 }
 
-function StepButton({ label, disabled, onClick, children }: StepButtonProps) {
+// Holding a stepper button repeats the step: after a short pause, then every HOLD_REPEAT_MS
+const HOLD_DELAY_MS = 400;
+const HOLD_REPEAT_MS = 100;
+
+function StepButton({ label, disabled, onStep, children }: StepButtonProps) {
+  // The latest onStep, so each repeat steps from the value just shown
+  const onStepRef = useRef(onStep);
+  useEffect(() => {
+    onStepRef.current = onStep;
+  });
+
+  const delayTimer = useRef<number | undefined>(undefined);
+  const repeatTimer = useRef<number | undefined>(undefined);
+  // Set once a hold has repeated, so the click that ends it doesn't add one more step
+  const repeated = useRef(false);
+
+  const stop = useCallback(() => {
+    window.clearTimeout(delayTimer.current);
+    window.clearInterval(repeatTimer.current);
+    delayTimer.current = undefined;
+    repeatTimer.current = undefined;
+  }, []);
+
+  // Stop at the limit, and when the card goes away mid-hold
+  useEffect(() => {
+    if (disabled) stop();
+  }, [disabled, stop]);
+  useEffect(() => stop, [stop]);
+
+  const start = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    stop();
+    repeated.current = false;
+    delayTimer.current = window.setTimeout(() => {
+      repeatTimer.current = window.setInterval(() => {
+        repeated.current = true;
+        onStepRef.current();
+      }, HOLD_REPEAT_MS);
+    }, HOLD_DELAY_MS);
+  };
+
+  const click = () => {
+    if (repeated.current) {
+      repeated.current = false;
+      return;
+    }
+    onStepRef.current();
+  };
+
   return (
     <motion.button
       type="button"
       whileTap={{ scale: 0.9 }}
       transition={TAP_SPRING}
-      onClick={onClick}
+      onClick={click}
+      onPointerDown={start}
+      onPointerUp={stop}
+      onPointerLeave={() => {
+        // No click follows once the pointer leaves, so don't hold back the next one
+        stop();
+        repeated.current = false;
+      }}
+      onPointerCancel={stop}
+      onContextMenu={(e) => e.preventDefault()}
       disabled={disabled}
       aria-label={label}
-      className="w-12 h-12 rounded-xl border border-border text-xl text-text disabled:opacity-40"
+      className="w-12 h-12 rounded-xl border border-border text-xl text-text select-none disabled:opacity-40"
     >
       {children}
     </motion.button>
@@ -93,7 +150,7 @@ export default function PrayerSettingsCard() {
 
   const setOffset = (key: OffsetKey, value: number) => {
     const update: Partial<PrayerSettings> = {};
-    update[key] = value;
+    update[key] = Math.max(-MAX_OFFSET, Math.min(MAX_OFFSET, value));
     change(update, SAVE_DELAY_MS);
   };
 
@@ -161,7 +218,7 @@ export default function PrayerSettingsCard() {
                     <StepButton
                       label={`${name} one minute earlier`}
                       disabled={value <= -MAX_OFFSET}
-                      onClick={() => setOffset(key, value - 1)}
+                      onStep={() => setOffset(key, value - 1)}
                     >
                       −
                     </StepButton>
@@ -169,7 +226,7 @@ export default function PrayerSettingsCard() {
                     <StepButton
                       label={`${name} one minute later`}
                       disabled={value >= MAX_OFFSET}
-                      onClick={() => setOffset(key, value + 1)}
+                      onStep={() => setOffset(key, value + 1)}
                     >
                       +
                     </StepButton>
