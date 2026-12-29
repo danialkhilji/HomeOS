@@ -243,6 +243,37 @@ async def test_calendar_is_cached_between_requests(client, link, feed):
 
 
 @pytest.mark.asyncio
+async def test_calendar_is_fetched_again_every_hour(client, link, feed):
+    await client.get("/api/v1/shifts")
+
+    service._last_attempt -= timedelta(minutes=59)
+    await client.get("/api/v1/shifts")
+    assert len(feed) == 1
+
+    service._last_attempt -= timedelta(minutes=2)
+    await client.get("/api/v1/shifts")
+    assert len(feed) == 2
+
+
+@pytest.mark.asyncio
+async def test_pull_to_refresh_fetches_straight_away(client, link, feed):
+    await client.get("/api/v1/shifts")
+    service._last_attempt -= timedelta(minutes=2)
+
+    response = await client.get("/api/v1/shifts", params={"refresh": "true"})
+    assert response.status_code == 200
+    assert len(feed) == 2
+
+
+@pytest.mark.asyncio
+async def test_pull_to_refresh_is_limited_to_once_a_minute(client, link, feed):
+    await client.get("/api/v1/shifts")
+    await client.get("/api/v1/shifts", params={"refresh": "true"})
+    await client.get("/api/v1/shifts", params={"refresh": "true"})
+    assert len(feed) == 1
+
+
+@pytest.mark.asyncio
 async def test_webcal_links_are_fetched_over_https(client, monkeypatch, feed):
     monkeypatch.setattr(settings, "SHIFT_CALENDAR_URL", SecretStr("webcal://rota.example/cal.ics"))
     await client.get("/api/v1/shifts")
@@ -259,7 +290,7 @@ async def test_failed_update_keeps_the_last_copy_and_hides_the_link(client, link
                                     response=httpx.Response(500, request=request))
 
     monkeypatch.setattr(service, "_download", failing_download)
-    service._last_attempt -= timedelta(minutes=31)
+    service._last_attempt -= timedelta(minutes=61)
     with caplog.at_level(logging.INFO):
         response = await client.get("/api/v1/shifts")
 

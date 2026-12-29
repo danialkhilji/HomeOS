@@ -6,6 +6,8 @@ import CalendarWidget from "../calendar/CalendarWidget";
 import CalendarModal from "../calendar/CalendarModal";
 import PrayerTimesBar from "./PrayerTimesBar";
 import ShiftsCard from "./ShiftsCard";
+import { SHIFTS_KEY } from "../../hooks/useShifts";
+import { fetchShiftSchedule } from "../../api/shifts";
 import BinCollectionCard from "./BinCollectionCard";
 import TasksCard from "./TasksCard";
 import ShoppingCard from "./ShoppingCard";
@@ -36,7 +38,10 @@ export default function DashboardPage() {
       queryClient.invalidateQueries({ queryKey: ["notes"] }),
       queryClient.invalidateQueries({ queryKey: ["birthdays"] }),
       queryClient.invalidateQueries({ queryKey: ["bins"] }),
-      queryClient.invalidateQueries({ queryKey: ["shifts"] }),
+      // Fetches the shift calendar again instead of re-reading the server's copy
+      queryClient
+        .fetchQuery({ queryKey: SHIFTS_KEY, queryFn: () => fetchShiftSchedule(true), staleTime: 0 })
+        .catch(() => undefined),
     ]);
   }, [queryClient]);
 

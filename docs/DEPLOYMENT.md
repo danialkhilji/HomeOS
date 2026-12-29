@@ -67,7 +67,7 @@ SHIFT_CALENDAR_URL=https://example.com/your-calendar.ics
 SHIFT_CALENDAR_TITLE=Shifts
 ```
 
-The card shows today and the next six days, with "Off" on days without a shift. Night shifts show as "22:00 → 08:30", and a shift still running from the night before appears on today's row until it ends. HomeOS checks the link every 30 minutes and keeps the last copy if the calendar can't be reached. Rota apps often update their calendar links only every few hours, so changes can take a while to appear.
+The card shows today and the next six days, with "Off" on days without a shift. Night shifts show as "22:00 → 08:30", and a shift still running from the night before appears on today's row until it ends. HomeOS checks the link every hour, and straight away when you pull down on the dashboard (at most once a minute). It keeps the last copy if the calendar can't be reached. Rota apps often update their calendar links only every few hours, so changes can take a while to appear.
 
 The link works like a password to the calendar. It stays in `.env` on your server, only the backend fetches it, and it never appears in the app, the API or the logs. Leave `SHIFT_CALENDAR_URL` out and the card stays hidden.
 

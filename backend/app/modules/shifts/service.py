@@ -17,8 +17,11 @@ from app.modules.shifts.schemas import Shift, ShiftDay, ShiftScheduleResponse
 logger = get_logger(__name__)
 
 DAYS_SHOWN = 7
-REFRESH_AFTER = timedelta(minutes=30)
+REFRESH_AFTER = timedelta(hours=1)
 RETRY_AFTER_FAILURE = timedelta(minutes=5)
+# A pull-to-refresh fetches straight away, but at most once a minute so repeated pulls
+# don't hammer the calendar provider
+MANUAL_REFRESH_GAP = timedelta(minutes=1)
 MAX_CALENDAR_BYTES = 5 * 1024 * 1024
 
 _calendar: icalendar.Calendar | None = None
@@ -79,10 +82,13 @@ async def _refresh(now: datetime) -> None:
         logger.warning("Shift calendar could not be updated (%s)", _describe(exc))
 
 
-def _needs_refresh(now: datetime) -> bool:
+def _needs_refresh(now: datetime, manual: bool = False) -> bool:
     if _last_attempt is None:
         return True
-    wait = RETRY_AFTER_FAILURE if _last_failed else REFRESH_AFTER
+    if manual:
+        wait = MANUAL_REFRESH_GAP
+    else:
+        wait = RETRY_AFTER_FAILURE if _last_failed else REFRESH_AFTER
     return now - _last_attempt >= wait
 
 
@@ -141,12 +147,16 @@ def build_schedule(
     return schedule, ongoing
 
 
-async def get_schedule() -> ShiftScheduleResponse:
+async def get_schedule(refresh: bool = False) -> ShiftScheduleResponse:
+    """Return the schedule, fetching the calendar again if it's due.
+
+    `refresh` asks for a fresh copy now (pull-to-refresh), limited to once a minute.
+    """
     if not is_enabled():
         return ShiftScheduleResponse(enabled=False)
 
     now = datetime.now().astimezone()
-    if _needs_refresh(now):
+    if _needs_refresh(now, manual=refresh):
         await _refresh(now)
 
     title = settings.SHIFT_CALENDAR_TITLE.strip() or "Shifts"
