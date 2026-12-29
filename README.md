@@ -18,6 +18,7 @@ Built for our own family kitchen, where it runs every day on an old laptop and a
 - **Notes** shared by everyone in the house
 - **Prayer times** using the calculation method for your location, with Hanafi or Standard Asr, per-prayer adjustments and the Hijri date
 - **Bin collection** for weekly or alternating bins. Tap a bin once it's out and it shows on every screen.
+- **Shift schedule** (optional) from a rota app or calendar link, so everyone can see who's working when
 - **Phone access** by adding it to your home screen, and from outside the house with Tailscale
 - **Touch-first design** with big buttons, long-press to edit, pull to refresh and swipe through the calendar
 

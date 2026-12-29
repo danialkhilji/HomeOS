@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -29,6 +30,18 @@ class Settings(BaseSettings):
     # Docker Compose passes this to the container as TZ. Declared here so a copied
     # .env.example is accepted; the app itself uses the process time zone.
     TIMEZONE: str | None = None
+
+    # Optional shift schedule card: a calendar link (ICS or webcal), for example from a rota
+    # app's calendar sync settings. Kept secret because the link alone gives access to the
+    # calendar; the card stays hidden while it's unset.
+    SHIFT_CALENDAR_URL: SecretStr | None = None
+    SHIFT_CALENDAR_TITLE: str = "Shifts"
+
+    @field_validator("SHIFT_CALENDAR_URL", mode="before")
+    @classmethod
+    def blank_link_means_unset(cls, value):
+        # Docker Compose passes an empty string when the setting is left out
+        return None if value is None or not str(value).strip() else value
 
 
 settings = Settings()

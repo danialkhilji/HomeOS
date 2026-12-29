@@ -5,6 +5,7 @@ import WeatherCard from "./WeatherCard";
 import CalendarWidget from "../calendar/CalendarWidget";
 import CalendarModal from "../calendar/CalendarModal";
 import PrayerTimesBar from "./PrayerTimesBar";
+import ShiftsCard from "./ShiftsCard";
 import BinCollectionCard from "./BinCollectionCard";
 import TasksCard from "./TasksCard";
 import ShoppingCard from "./ShoppingCard";
@@ -35,6 +36,7 @@ export default function DashboardPage() {
       queryClient.invalidateQueries({ queryKey: ["notes"] }),
       queryClient.invalidateQueries({ queryKey: ["birthdays"] }),
       queryClient.invalidateQueries({ queryKey: ["bins"] }),
+      queryClient.invalidateQueries({ queryKey: ["shifts"] }),
     ]);
   }, [queryClient]);
 
@@ -46,6 +48,7 @@ export default function DashboardPage() {
           <CalendarWidget onExpand={() => setCalendarOpen(true)} />
         </div>
         <PrayerTimesBar />
+        <ShiftsCard />
         <BinCollectionCard />
         <BirthdayCard />
         <TasksCard />

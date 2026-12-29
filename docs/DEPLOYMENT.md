@@ -58,6 +58,19 @@ docker compose up -d
 
 Open `http://localhost` in a browser. To access from other devices on the same network, use the machine's IP address.
 
+## Optional: Shift Schedule
+
+HomeOS can show someone's shifts on the dashboard from a calendar link (ICS or webcal), such as the calendar sync link in a rota app or a shared Google or Outlook calendar. Add these to `.env` and restart with `docker compose up -d`:
+
+```
+SHIFT_CALENDAR_URL=https://example.com/your-calendar.ics
+SHIFT_CALENDAR_TITLE=Shifts
+```
+
+The card shows today and the next six days, with "Off" on days without a shift. Night shifts show as "22:00 → 08:30", and a shift still running from the night before appears on today's row until it ends. HomeOS checks the link every 30 minutes and keeps the last copy if the calendar can't be reached. Rota apps often update their calendar links only every few hours, so changes can take a while to appear.
+
+The link works like a password to the calendar. It stays in `.env` on your server, only the backend fetches it, and it never appears in the app, the API or the logs. Leave `SHIFT_CALENDAR_URL` out and the card stays hidden.
+
 ## Updating to latest version
 
 ```bash

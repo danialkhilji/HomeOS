@@ -165,3 +165,29 @@ export interface BinScheduleResponse {
   alternating: boolean;
   collections: BinCollection[];
 }
+
+export interface Shift {
+  title: string;
+  // Local times as HH:MM; null for all-day entries
+  start_time: string | null;
+  end_time: string | null;
+  all_day: boolean;
+  ends_next_day: boolean;
+}
+
+export interface ShiftDay {
+  date: string;
+  shifts: Shift[];
+}
+
+export interface ShiftSchedule {
+  enabled: boolean;
+  title: string | null;
+  // Today first, then the following days
+  days: ShiftDay[];
+  // A shift that started before today and is still running
+  ongoing: Shift | null;
+  updated_at: string | null;
+  stale: boolean;
+  error: boolean;
+}

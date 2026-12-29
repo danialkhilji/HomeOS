@@ -1,0 +1,305 @@
+import logging
+import time
+from datetime import date, datetime, timedelta
+from uuid import uuid4
+from zoneinfo import ZoneInfo
+
+import httpx
+import icalendar
+import pytest
+from httpx import ASGITransport, AsyncClient
+from pydantic import SecretStr
+
+from app.core.config import Settings, settings
+from app.core.logging import setup_logging
+from app.main import app
+from app.modules.shifts import service
+
+LONDON = ZoneInfo("Europe/London")
+TODAY = date(2026, 12, 29)
+SECRET = "secret-token-123"
+LINK = f"https://rota.example/{SECRET}/calendar.ics"
+
+
+@pytest.fixture(autouse=True)
+def london_time(monkeypatch):
+    # Local times in these tests assume the server runs in London, like the default install
+    monkeypatch.setenv("TZ", "Europe/London")
+    time.tzset()
+    yield
+    monkeypatch.undo()
+    time.tzset()
+
+
+@pytest.fixture(autouse=True)
+def fresh_cache():
+    service.reset_cache()
+    yield
+    service.reset_cache()
+
+
+@pytest.fixture
+async def client():
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        yield ac
+
+
+def _stamp(value: datetime) -> str:
+    return value.strftime("%Y%m%dT%H%M%S")
+
+
+def timed(summary: str, start: datetime, end: datetime, *extra: str) -> str:
+    return "\r\n".join([
+        "BEGIN:VEVENT",
+        f"UID:{uuid4()}",
+        "DTSTAMP:20261201T000000Z",
+        f"SUMMARY:{summary}",
+        f"DTSTART;TZID=Europe/London:{_stamp(start)}",
+        f"DTEND;TZID=Europe/London:{_stamp(end)}",
+        *extra,
+        "END:VEVENT",
+    ])
+
+
+def all_day(summary: str, start: date, end: date) -> str:
+    return "\r\n".join([
+        "BEGIN:VEVENT",
+        f"UID:{uuid4()}",
+        "DTSTAMP:20261201T000000Z",
+        f"SUMMARY:{summary}",
+        f"DTSTART;VALUE=DATE:{start:%Y%m%d}",
+        f"DTEND;VALUE=DATE:{end:%Y%m%d}",
+        "END:VEVENT",
+    ])
+
+
+def ics(*events: str) -> bytes:
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//HomeOS tests//EN", *events, "END:VCALENDAR"]
+    return "\r\n".join(lines).encode()
+
+
+def at(day: date, hour: int, minute: int = 0) -> datetime:
+    return datetime(day.year, day.month, day.day, hour, minute)
+
+
+def schedule(*events: str, today: date = TODAY, now: datetime | None = None):
+    calendar = icalendar.Calendar.from_ical(ics(*events))
+    now = now or datetime(today.year, today.month, today.day, 7, 0, tzinfo=LONDON)
+    return service.build_schedule(calendar, today, now)
+
+
+def day_shifts(days, offset):
+    return [(s.title, s.start_time, s.end_time, s.all_day, s.ends_next_day) for s in days[offset].shifts]
+
+
+# --- Building the schedule ---
+
+
+def test_groups_shifts_by_start_day_for_seven_days():
+    days, ongoing = schedule(
+        timed("Early shift", at(TODAY, 8), at(TODAY, 16)),
+        timed("Night 2 shift", at(TODAY + timedelta(days=1), 22), at(TODAY + timedelta(days=2), 8, 30)),
+        timed("Late 2 shift", at(TODAY + timedelta(days=3), 14), at(TODAY + timedelta(days=3), 22)),
+        timed("Too far ahead", at(TODAY + timedelta(days=8), 8), at(TODAY + timedelta(days=8), 16)),
+        timed("Already over", at(TODAY - timedelta(days=2), 8), at(TODAY - timedelta(days=2), 16)),
+    )
+    assert [d.date for d in days] == [TODAY + timedelta(days=i) for i in range(7)]
+    assert day_shifts(days, 0) == [("Early shift", "08:00", "16:00", False, False)]
+    assert day_shifts(days, 1) == [("Night 2 shift", "22:00", "08:30", False, True)]
+    assert day_shifts(days, 2) == []
+    assert day_shifts(days, 3) == [("Late 2 shift", "14:00", "22:00", False, False)]
+    assert sum(len(d.shifts) for d in days) == 3
+    assert ongoing is None
+
+
+def test_night_shift_from_yesterday_shows_until_it_ends():
+    night = timed("Night 2 shift", at(TODAY - timedelta(days=1), 22), at(TODAY, 8, 30))
+
+    days, ongoing = schedule(night, now=datetime(2026, 12, 29, 7, 0, tzinfo=LONDON))
+    assert ongoing is not None and (ongoing.title, ongoing.end_time) == ("Night 2 shift", "08:30")
+    assert all(not d.shifts for d in days)
+
+    _, ongoing = schedule(night, now=datetime(2026, 12, 29, 9, 0, tzinfo=LONDON))
+    assert ongoing is None
+
+
+def test_shift_ending_at_midnight_is_not_marked_next_day():
+    days, _ = schedule(timed("Twilight 2 shift", at(TODAY, 16), at(TODAY + timedelta(days=1), 0)))
+    assert day_shifts(days, 0) == [("Twilight 2 shift", "16:00", "00:00", False, False)]
+
+
+def test_all_day_entries_cover_each_day_and_come_first():
+    days, _ = schedule(
+        timed("Early shift", at(TODAY + timedelta(days=1), 8), at(TODAY + timedelta(days=1), 16)),
+        all_day("Annual leave", TODAY + timedelta(days=1), TODAY + timedelta(days=3)),
+    )
+    assert day_shifts(days, 1) == [
+        ("Annual leave", None, None, True, False),
+        ("Early shift", "08:00", "16:00", False, False),
+    ]
+    assert day_shifts(days, 2) == [("Annual leave", None, None, True, False)]
+    assert day_shifts(days, 3) == []
+
+
+def test_cancelled_shifts_are_hidden():
+    days, _ = schedule(timed("Early shift", at(TODAY, 8), at(TODAY, 16), "STATUS:CANCELLED"))
+    assert day_shifts(days, 0) == []
+
+
+def test_repeating_shifts_are_expanded():
+    days, _ = schedule(timed("SPA shift", at(TODAY, 9), at(TODAY, 17), "RRULE:FREQ=DAILY;COUNT=3"))
+    assert [len(d.shifts) for d in days] == [1, 1, 1, 0, 0, 0, 0]
+
+
+def test_utc_times_are_shown_in_local_time():
+    # 07:00 UTC is 08:00 in London during British Summer Time
+    summer = date(2027, 7, 1)
+    event = "\r\n".join([
+        "BEGIN:VEVENT", f"UID:{uuid4()}", "DTSTAMP:20261201T000000Z", "SUMMARY:Early shift",
+        "DTSTART:20270701T070000Z", "DTEND:20270701T150000Z", "END:VEVENT",
+    ])
+    days, _ = schedule(event, today=summer)
+    assert day_shifts(days, 0) == [("Early shift", "08:00", "16:00", False, False)]
+
+
+def test_shifts_on_the_same_day_are_in_time_order():
+    days, _ = schedule(
+        timed("Evening", at(TODAY, 18), at(TODAY, 21)),
+        timed("Morning", at(TODAY, 8), at(TODAY, 12)),
+    )
+    assert [s.title for s in days[0].shifts] == ["Morning", "Evening"]
+
+
+# --- Settings ---
+
+
+def test_blank_link_means_the_card_is_off():
+    assert Settings(_env_file=None, SHIFT_CALENDAR_URL="   ").SHIFT_CALENDAR_URL is None
+    assert Settings(_env_file=None, SHIFT_CALENDAR_URL="").SHIFT_CALENDAR_URL is None
+
+
+def test_http_request_logging_is_quiet():
+    # httpx logs full URLs at INFO, which would put secret calendar links in the logs
+    setup_logging()
+    assert logging.getLogger("httpx").getEffectiveLevel() >= logging.WARNING
+    assert logging.getLogger("httpcore").getEffectiveLevel() >= logging.WARNING
+
+
+# --- API ---
+
+
+@pytest.fixture
+def link(monkeypatch):
+    monkeypatch.setattr(settings, "SHIFT_CALENDAR_URL", SecretStr(LINK))
+    monkeypatch.setattr(settings, "SHIFT_CALENDAR_TITLE", "On-call rota")
+
+
+def todays_calendar() -> bytes:
+    today = date.today()
+    return ics(timed("Early shift", at(today, 8), at(today, 16)))
+
+
+@pytest.fixture
+def feed(monkeypatch):
+    """Replace the download and record each URL requested."""
+    calls = []
+
+    async def fake_download(url):
+        calls.append(url)
+        return todays_calendar()
+
+    monkeypatch.setattr(service, "_download", fake_download)
+    return calls
+
+
+@pytest.mark.asyncio
+async def test_card_is_off_without_a_link(client, monkeypatch, feed):
+    monkeypatch.setattr(settings, "SHIFT_CALENDAR_URL", None)
+    response = await client.get("/api/v1/shifts")
+    assert response.status_code == 200
+    assert response.json()["enabled"] is False
+    assert feed == []
+
+
+@pytest.mark.asyncio
+async def test_schedule_is_returned_without_the_link(client, link, feed):
+    response = await client.get("/api/v1/shifts")
+    data = response.json()
+    assert data["enabled"] is True
+    assert data["title"] == "On-call rota"
+    assert len(data["days"]) == 7
+    assert data["days"][0]["shifts"][0]["title"] == "Early shift"
+    assert data["stale"] is False and data["error"] is False
+    assert SECRET not in response.text
+    assert feed == [LINK]
+
+
+@pytest.mark.asyncio
+async def test_calendar_is_cached_between_requests(client, link, feed):
+    await client.get("/api/v1/shifts")
+    await client.get("/api/v1/shifts")
+    assert len(feed) == 1
+
+
+@pytest.mark.asyncio
+async def test_webcal_links_are_fetched_over_https(client, monkeypatch, feed):
+    monkeypatch.setattr(settings, "SHIFT_CALENDAR_URL", SecretStr("webcal://rota.example/cal.ics"))
+    await client.get("/api/v1/shifts")
+    assert feed == ["https://rota.example/cal.ics"]
+
+
+@pytest.mark.asyncio
+async def test_failed_update_keeps_the_last_copy_and_hides_the_link(client, link, feed, monkeypatch, caplog):
+    first = (await client.get("/api/v1/shifts")).json()
+
+    async def failing_download(url):
+        request = httpx.Request("GET", url)
+        raise httpx.HTTPStatusError(f"Server error for url '{url}'", request=request,
+                                    response=httpx.Response(500, request=request))
+
+    monkeypatch.setattr(service, "_download", failing_download)
+    service._last_attempt -= timedelta(minutes=31)
+    with caplog.at_level(logging.INFO):
+        response = await client.get("/api/v1/shifts")
+
+    data = response.json()
+    assert data["stale"] is True
+    assert data["days"] == first["days"]
+    assert any("HTTP 500" in r.getMessage() for r in caplog.records)
+    assert all(SECRET not in r.getMessage() for r in caplog.records)
+    assert SECRET not in response.text
+
+
+@pytest.mark.asyncio
+async def test_first_failure_shows_an_error_and_hides_the_link(client, link, monkeypatch, caplog):
+    async def unreachable(url):
+        raise httpx.ConnectError(f"could not connect to {url}")
+
+    monkeypatch.setattr(service, "_download", unreachable)
+    with caplog.at_level(logging.INFO):
+        response = await client.get("/api/v1/shifts")
+
+    data = response.json()
+    assert data["enabled"] is True and data["error"] is True and data["days"] == []
+    assert any("ConnectError" in r.getMessage() for r in caplog.records)
+    assert all(SECRET not in r.getMessage() for r in caplog.records)
+    assert SECRET not in response.text
+
+
+@pytest.mark.asyncio
+async def test_failed_update_is_retried_after_a_few_minutes(client, link, monkeypatch):
+    calls = []
+
+    async def unreachable(url):
+        calls.append(url)
+        raise httpx.ConnectError("unreachable")
+
+    monkeypatch.setattr(service, "_download", unreachable)
+    await client.get("/api/v1/shifts")
+    await client.get("/api/v1/shifts")
+    assert len(calls) == 1
+
+    service._last_attempt -= timedelta(minutes=6)
+    await client.get("/api/v1/shifts")
+    assert len(calls) == 2
