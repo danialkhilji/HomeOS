@@ -334,3 +334,144 @@ async def test_failed_update_is_retried_after_a_few_minutes(client, link, monkey
     service._last_attempt -= timedelta(minutes=6)
     await client.get("/api/v1/shifts")
     assert len(calls) == 2
+
+
+# --- Shift kinds and labels ---
+
+
+@pytest.mark.parametrize(
+    ("title", "ends_next_day", "kind"),
+    [
+        ("Early shift", False, "early"),
+        ("£Early shift", False, "early"),
+        ("Late 1 shift", False, "late"),
+        ("Twilight 2 shift", False, "late"),
+        ("Night 2 shift", True, "night"),
+        ("Midshift 1 shift", False, "day"),
+        ("Long day", False, "day"),
+        ("SPA 2 shift", False, "other"),
+        ("AL", False, "leave"),
+        ("Annual leave", False, "leave"),
+        ("On call", True, "night"),
+        ("On call", False, "other"),
+    ],
+)
+def test_shift_kind_comes_from_the_name(title, ends_next_day, kind):
+    assert service.shift_kind(title, ends_next_day) == kind
+
+
+@pytest.mark.parametrize(
+    ("title", "label"),
+    [
+        ("Late 1 shift", "L1"),
+        ("Midshift 1 shift", "M1"),
+        ("Twilight 2 shift", "T2"),
+        ("Night 2 shift", "N2"),
+        ("Early shift", "E"),
+        ("£Early shift", "£E"),
+        ("SPA 2 shift", "SPA2"),
+        ("AL", "AL"),
+        ("Annual leave", "AL"),
+        ("On call", "OC"),
+    ],
+)
+def test_short_label_comes_from_the_name(title, label):
+    assert service.short_label(title) == label
+
+
+def test_week_shifts_carry_kind_and_label():
+    days, _ = schedule(timed("Night 2 shift", at(TODAY, 22), at(TODAY + timedelta(days=1), 8, 30)))
+    shift = days[0].shifts[0]
+    assert (shift.kind, shift.short) == ("night", "N2")
+
+
+# --- Full rota ---
+
+
+def rota(*events: str, today: date = TODAY):
+    return service.build_rota(icalendar.Calendar.from_ical(ics(*events)), today)
+
+
+def test_rota_covers_this_month_to_the_end_of_the_published_rota():
+    result = rota(
+        timed("Before this month", at(date(2026, 11, 25), 8), at(date(2026, 11, 25), 16)),
+        timed("Early shift", at(date(2026, 12, 3), 8), at(date(2026, 12, 3), 16)),
+        timed("Late 1 shift", at(date(2026, 12, 30), 12), at(date(2026, 12, 30), 20)),
+        timed("Night 2 shift", at(date(2027, 2, 10), 22), at(date(2027, 2, 11), 8, 30)),
+    )
+    assert result.start == date(2026, 12, 1)
+    assert result.end == date(2027, 2, 10)
+    assert [d.date for d in result.days] == [date(2026, 12, 3), date(2026, 12, 30), date(2027, 2, 10)]
+    assert result.days[2].shifts[0].ends_next_day is True
+
+
+def test_rota_has_an_end_even_for_endless_repeats():
+    result = rota(timed("Clinic", at(date(2026, 12, 1), 9), at(date(2026, 12, 1), 17), "RRULE:FREQ=WEEKLY"))
+    assert result.end <= date(2026, 12, 1) + timedelta(days=service.ROTA_MAX_DAYS)
+    assert 50 <= len(result.days) <= 54
+
+
+def test_empty_rota():
+    result = rota()
+    assert (result.start, result.end, result.days) == (date(2026, 12, 1), None, [])
+
+
+def test_next_weekend_off_skips_working_weekends():
+    result = rota(
+        # Sat 2 Jan: working
+        timed("Early shift", at(date(2027, 1, 2), 8), at(date(2027, 1, 2), 16)),
+        # Fri 8 Jan night runs into Sat 9 Jan
+        timed("Night 2 shift", at(date(2027, 1, 8), 22), at(date(2027, 1, 9), 8, 30)),
+        # Weekend of 16-17 Jan is free; the rota goes on to 20 Jan
+        timed("Late 1 shift", at(date(2027, 1, 20), 12), at(date(2027, 1, 20), 20)),
+    )
+    assert result.next_weekend_off == date(2027, 1, 16)
+
+
+def test_no_weekend_off_beyond_the_published_rota():
+    result = rota(
+        timed("Early shift", at(date(2027, 1, 2), 8), at(date(2027, 1, 2), 16)),
+        timed("Early shift", at(date(2027, 1, 3), 8), at(date(2027, 1, 3), 16)),
+    )
+    assert result.next_weekend_off is None
+
+
+def test_next_leave_ignores_leave_already_taken():
+    result = rota(
+        timed("AL", at(date(2026, 12, 10), 9), at(date(2026, 12, 10), 17)),
+        timed("AL", at(date(2027, 1, 12), 9), at(date(2027, 1, 12), 17)),
+        all_day("Annual leave", date(2027, 2, 1), date(2027, 2, 3)),
+    )
+    assert result.next_leave == date(2027, 1, 12)
+
+
+@pytest.mark.asyncio
+async def test_rota_endpoint_is_off_without_a_link(client, monkeypatch, feed):
+    monkeypatch.setattr(settings, "SHIFT_CALENDAR_URL", None)
+    response = await client.get("/api/v1/shifts/rota")
+    assert response.json()["enabled"] is False
+    assert feed == []
+
+
+@pytest.mark.asyncio
+async def test_rota_endpoint_shares_the_cached_calendar_and_hides_the_link(client, link, feed):
+    await client.get("/api/v1/shifts")
+    response = await client.get("/api/v1/shifts/rota")
+    data = response.json()
+    assert data["enabled"] is True and data["title"] == "On-call rota"
+    assert data["start"] == date.today().replace(day=1).isoformat()
+    assert data["days"][0]["shifts"][0]["kind"] == "early"
+    assert len(feed) == 1
+    assert SECRET not in response.text
+
+
+@pytest.mark.asyncio
+async def test_rota_endpoint_shows_an_error_when_the_calendar_never_loaded(client, link, monkeypatch):
+    async def unreachable(url):
+        raise httpx.ConnectError(f"could not connect to {url}")
+
+    monkeypatch.setattr(service, "_download", unreachable)
+    response = await client.get("/api/v1/shifts/rota")
+    data = response.json()
+    assert data["error"] is True and data["days"] == []
+    assert SECRET not in response.text
