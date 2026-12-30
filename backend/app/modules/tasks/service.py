@@ -29,12 +29,15 @@ async def get_tasks_by_date(db: AsyncSession, target_date: date) -> list[Task]:
         Task.recurrence == "daily",
     ]
 
+    # created_at is stored in UTC (SQLite CURRENT_TIMESTAMP), so convert it to local time (TZ)
+    # before taking the weekday or day of month; otherwise a task created just after local
+    # midnight would match the previous day
     conditions.append(
-        and_(Task.recurrence == "weekly", func.strftime("%w", Task.created_at) == str(target_date.isoweekday() % 7))
+        and_(Task.recurrence == "weekly", func.strftime("%w", Task.created_at, "localtime") == str(target_date.isoweekday() % 7))
     )
 
     conditions.append(
-        and_(Task.recurrence == "monthly", func.strftime("%d", Task.created_at) == f"{day_of_month:02d}")
+        and_(Task.recurrence == "monthly", func.strftime("%d", Task.created_at, "localtime") == f"{day_of_month:02d}")
     )
 
     if target_date == today:
