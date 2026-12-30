@@ -15,7 +15,7 @@ class Settings(BaseSettings):
 
     APP_NAME: str = "HomeOS"
     DEBUG: bool = True
-    VERSION: str = "1.7"
+    VERSION: str = "1.8"
 
     DATABASE_URL: str = f"sqlite+aiosqlite:///{BASE_DIR / 'homeos.db'}"
 

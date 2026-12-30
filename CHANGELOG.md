@@ -1,5 +1,38 @@
 # Changelog
 
+## v1.8
+
+### New
+- Optional shift schedule card from a calendar link (ICS or webcal), such as a rota app's calendar sync link: today in one line ("At work · home around 8pm"), the rest of the week one line per day, and a full rota calendar with the next weekend off and the next leave. It stays hidden unless `SHIFT_CALENDAR_URL` is set, and the link stays on the server
+
+### Improvements
+- Hold − or + under Settings → Prayer Times to keep adjusting a time, instead of tapping once per minute (thanks @Abdullah-5603)
+- `scripts/backup.sh` now backs up member photos too, takes a consistent copy of the database with SQLite's backup API, and stops if a step fails. `HOMEOS_BACKUP_DIR` changes where backups go
+- The Development Guide lists the checks CI runs, and CONTRIBUTING.md uses `npx tsc -b`
+
+### Bug Fixes
+- Weekly and monthly chores now reset on the local day. In UK summer time, and all year in time zones ahead of UTC, weekly chores didn't reset
+- Editing a note now saves a changed author
+- The calendar day view refreshes when a task changes
+- Birthdays on dates that don't exist, such as 31 April, are rejected, and 29 February birthdays show on the 28th in other years
+
+### Security
+- Frontend dependencies updated: vite (critical, affects the dev server when started with `--host`), axios and react-router (high). `npm audit` now reports no vulnerabilities
+- Local `.env` files are kept out of Docker builds, and request logging no longer writes URLs (including your coordinates) to the logs
+
+### Tests
+- Tests no longer call the real weather and prayer APIs
+- 286 backend tests
+
+### Infrastructure
+- Removed the unused `zustand` dependency
+
+### Upgrading
+- Run `git pull` as well as `docker compose pull` and `docker compose up -d`: the Compose file now passes the shift settings
+- To show shifts, add `SHIFT_CALENDAR_URL` (and optionally `SHIFT_CALENDAR_TITLE`) to `.env`, as described in the Deployment Guide
+
+---
+
 ## v1.7
 
 ### Security
