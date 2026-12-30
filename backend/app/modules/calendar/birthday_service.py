@@ -1,3 +1,4 @@
+from calendar import isleap
 from datetime import date
 
 from sqlalchemy import select
@@ -20,6 +21,24 @@ async def get_birthdays_by_date(db: AsyncSession, month: int, day: int) -> list[
     return list(result.scalars().all())
 
 
+def birthday_in_year(year: int, month: int, day: int) -> date:
+    """When a birthday falls in a given year; 29 February birthdays fall on the 28th in other years."""
+    if (month, day) == (2, 29) and not isleap(year):
+        return date(year, 2, 28)
+    return date(year, month, day)
+
+
+async def get_birthdays_on(db: AsyncSession, target: date) -> list[Birthday]:
+    """Birthdays to show on a calendar day, including 29 February ones on the 28th in other years."""
+    days = [target.day]
+    if (target.month, target.day) == (2, 28) and not isleap(target.year):
+        days.append(29)
+    result = await db.execute(
+        select(Birthday).where(Birthday.month == target.month, Birthday.day.in_(days))
+    )
+    return list(result.scalars().all())
+
+
 async def get_upcoming_birthdays(db: AsyncSession, days: int = 7) -> list[UpcomingBirthdayResponse]:
     today = date.today()
     result = await db.execute(select(Birthday))
@@ -28,15 +47,11 @@ async def get_upcoming_birthdays(db: AsyncSession, days: int = 7) -> list[Upcomi
     upcoming = []
     for bday in all_birthdays:
         try:
-            this_year = date(today.year, bday.month, bday.day)
+            this_year = birthday_in_year(today.year, bday.month, bday.day)
+            if this_year < today:
+                this_year = birthday_in_year(today.year + 1, bday.month, bday.day)
         except ValueError:
-            continue
-
-        if this_year < today:
-            try:
-                this_year = date(today.year + 1, bday.month, bday.day)
-            except ValueError:
-                continue
+            continue  # an impossible date saved before dates were checked
 
         days_until = (this_year - today).days
         if 0 <= days_until <= days:

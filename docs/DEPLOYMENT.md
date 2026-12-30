@@ -166,7 +166,7 @@ cd HomeOS
 ./scripts/backup.sh
 ```
 
-Backups are saved to `~/homeos-backups/` with timestamps (e.g. `homeos-2026-08-09.db`). Backups older than 7 days are automatically deleted.
+Backups are saved to `~/homeos-backups/` with timestamps: the database (e.g. `homeos-2026-08-09.db`) and, once anyone has added a photo, member photos (e.g. `homeos-avatars-2026-08-09.tar.gz`). The backend must be running. Backups older than 7 days are automatically deleted.
 
 To schedule daily backups at 3am on the Linux machine:
 

@@ -31,7 +31,7 @@ export default function NotesPage() {
   function handleSave(content: string, authorId: number | null) {
     if (modalNote) {
       updateNote.mutate(
-        { id: modalNote.id, data: { content } },
+        { id: modalNote.id, data: { content, author_id: authorId } },
         { onSuccess: handleCloseModal },
       );
     } else {
