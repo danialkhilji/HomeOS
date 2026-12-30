@@ -5,6 +5,9 @@ import WeatherCard from "./WeatherCard";
 import CalendarWidget from "../calendar/CalendarWidget";
 import CalendarModal from "../calendar/CalendarModal";
 import PrayerTimesBar from "./PrayerTimesBar";
+import ShiftsCard from "./ShiftsCard";
+import { SHIFTS_KEY, SHIFT_ROTA_KEY } from "../../hooks/useShifts";
+import { fetchShiftSchedule } from "../../api/shifts";
 import BinCollectionCard from "./BinCollectionCard";
 import TasksCard from "./TasksCard";
 import ShoppingCard from "./ShoppingCard";
@@ -35,6 +38,12 @@ export default function DashboardPage() {
       queryClient.invalidateQueries({ queryKey: ["notes"] }),
       queryClient.invalidateQueries({ queryKey: ["birthdays"] }),
       queryClient.invalidateQueries({ queryKey: ["bins"] }),
+      // Fetches the shift calendar again instead of re-reading the server's copy,
+      // then marks the full rota as out of date so the popup reloads it
+      queryClient
+        .fetchQuery({ queryKey: SHIFTS_KEY, queryFn: () => fetchShiftSchedule(true), staleTime: 0 })
+        .then(() => queryClient.invalidateQueries({ queryKey: SHIFT_ROTA_KEY }))
+        .catch(() => undefined),
     ]);
   }, [queryClient]);
 
@@ -46,6 +55,7 @@ export default function DashboardPage() {
           <CalendarWidget onExpand={() => setCalendarOpen(true)} />
         </div>
         <PrayerTimesBar />
+        <ShiftsCard />
         <BinCollectionCard />
         <BirthdayCard />
         <TasksCard />

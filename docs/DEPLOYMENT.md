@@ -50,6 +50,8 @@ Prayer times are fetched from the [Aladhan API](https://aladhan.com/prayer-times
 
 Times refresh automatically at 1am daily and straight away when you change a setting. The current prayer is highlighted on the dashboard using your location's time zone. These are calculated astronomical times, so they may differ by a few minutes from your local mosque's posted times.
 
+### Start HomeOS
+
 Start the app in the background. Docker downloads the ready-made images for your machine (Intel/AMD or 64-bit ARM such as a Raspberry Pi), so there's nothing to build:
 
 ```bash
@@ -57,6 +59,19 @@ docker compose up -d
 ```
 
 Open `http://localhost` in a browser. To access from other devices on the same network, use the machine's IP address.
+
+## Optional: Shift Schedule
+
+HomeOS can show someone's shifts on the dashboard from a calendar link (ICS or webcal), such as the calendar sync link in a rota app or a shared Google or Outlook calendar. Add these to `.env` and restart with `docker compose up -d`:
+
+```
+SHIFT_CALENDAR_URL=https://example.com/your-calendar.ics
+SHIFT_CALENDAR_TITLE=Shifts
+```
+
+The card starts with today in one line, such as "At work · home around 8pm", "Working tonight from 10pm" or "Home today · next shift tomorrow at 10am". A night shift still running from the night before counts as "At work" until it ends. Below that is a list of the rest of the week in plain words, like "Thu 31 Dec · Day shift · 10am – 6pm", one line per day with "Off" on days without a shift. **See full rota** opens a month calendar of every published shift, with the next weekend off and the next leave at the top; tap a day for its details. Shifts are described as morning, day, evening, night or leave from their names, so this works with most rota apps, and their times are shown in your `TIMEZONE`. HomeOS checks the link every hour, and straight away when you pull down on the dashboard (at most once a minute). It keeps the last copy if the calendar can't be reached. Rota apps often update their calendar links only every few hours, so changes can take a while to appear.
+
+The link works like a password to the calendar. It stays in `.env` on your server, only the backend fetches it, and it never appears in the app, the API or the logs. Leave `SHIFT_CALENDAR_URL` out and the card stays hidden.
 
 ## Updating to latest version
 
@@ -67,7 +82,7 @@ docker compose pull
 docker compose up -d
 ```
 
-`git pull` picks up any changes to the Compose file and docs, `docker compose pull` downloads the latest images, and `docker compose up -d` restarts anything that changed. Your data (members, tasks, shopping, notes) is stored on a Docker volume and is preserved across updates.
+`git pull` picks up any changes to the Compose file and docs, `docker compose pull` downloads the latest images, and `docker compose up -d` restarts anything that changed. Your data (members, tasks, shopping lists, notes, birthdays and settings) is stored on a Docker volume and is preserved across updates.
 
 To build from source instead of using the published images, add the development Compose file:
 

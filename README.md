@@ -18,13 +18,14 @@ Built for our own family kitchen, where it runs every day on an old laptop and a
 - **Notes** shared by everyone in the house
 - **Prayer times** using the calculation method for your location, with Hanafi or Standard Asr, per-prayer adjustments and the Hijri date
 - **Bin collection** for weekly or alternating bins. Tap a bin once it's out and it shows on every screen.
+- **Shift schedule** (optional) from a rota app or calendar link: who's working this week at a glance, plus a full rota calendar
 - **Phone access** by adding it to your home screen, and from outside the house with Tailscale
 - **Touch-first design** with big buttons, long-press to edit, pull to refresh and swipe through the calendar
 
 ## Why HomeOS
 
 - Free, with no subscription and no account to sign up for
-- Your tasks, lists, notes and birthdays stay on your own machine. The only outside calls are for weather ([Open-Meteo](https://open-meteo.com)) and prayer times ([AlAdhan](https://aladhan.com/prayer-times-api)), which send your coordinates.
+- Your tasks, lists, notes and birthdays stay on your own machine. The only outside calls are for weather ([Open-Meteo](https://open-meteo.com)) and prayer times ([AlAdhan](https://aladhan.com/prayer-times-api)), which send your coordinates. If you turn on the shift schedule, HomeOS also downloads that one calendar link.
 - No API keys to set up
 - Runs on hardware you probably already have
 - A self-hosted alternative to Skylight and DAKboard
