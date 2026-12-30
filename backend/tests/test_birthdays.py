@@ -4,6 +4,7 @@ from httpx import ASGITransport, AsyncClient
 
 from app.main import app
 from app.core.database import Base, engine
+from app.modules.calendar import birthday_service
 
 
 @pytest.fixture(autouse=True)
@@ -50,6 +51,28 @@ async def test_create_birthday_rejects_impossible_dates(client, month, day):
 async def test_create_birthday_on_leap_day(client):
     response = await client.post("/api/v1/birthdays", json={"name": "Danial", "month": 2, "day": 29})
     assert response.status_code == 201
+
+
+def freeze_today(monkeypatch, frozen: date):
+    class FrozenDate(date):
+        @classmethod
+        def today(cls):
+            return cls(frozen.year, frozen.month, frozen.day)
+
+    monkeypatch.setattr(birthday_service, "date", FrozenDate)
+
+
+@pytest.mark.asyncio
+async def test_leap_day_birthday_is_upcoming_on_the_28th_in_other_years(client, monkeypatch):
+    await client.post("/api/v1/birthdays", json={"name": "Danial", "month": 2, "day": 29})
+
+    freeze_today(monkeypatch, date(2027, 2, 25))
+    upcoming = (await client.get("/api/v1/birthdays/upcoming")).json()
+    assert [(b["name"], b["days_until"]) for b in upcoming] == [("Danial", 3)]
+
+    freeze_today(monkeypatch, date(2028, 2, 25))
+    upcoming = (await client.get("/api/v1/birthdays/upcoming")).json()
+    assert [(b["name"], b["days_until"]) for b in upcoming] == [("Danial", 4)]
 
 
 @pytest.mark.asyncio
