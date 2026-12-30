@@ -81,11 +81,11 @@ def aladhan(monkeypatch):
     return calls
 
 
-# --- Live API ---
+# --- Response shape ---
 
 
 @pytest.mark.asyncio
-async def test_prayer_times_response_shape(client):
+async def test_prayer_times_response_shape(client, aladhan):
     response = await client.get("/api/v1/prayer-times")
     assert response.status_code == 200
     data = response.json()
