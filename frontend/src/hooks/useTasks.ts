@@ -1,8 +1,15 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { fetchTasks, fetchTasksByDate, createTask, updateTask, toggleTask, reorderTasks, deleteTask } from "../api/tasks";
 import type { CreateTaskPayload, UpdateTaskPayload } from "../api/tasks";
 
 const TASKS_KEY = ["tasks"];
+
+// The calendar's day view lists tasks too, so it's refreshed whenever a task changes
+function refreshTasks(queryClient: QueryClient) {
+  queryClient.invalidateQueries({ queryKey: TASKS_KEY });
+  queryClient.invalidateQueries({ queryKey: ["tasks-by-date"] });
+  queryClient.invalidateQueries({ queryKey: ["calendar"] });
+}
 
 export function useTasks(assignedTo?: number) {
   return useQuery({
@@ -24,9 +31,7 @@ export function useCreateTask() {
 
   return useMutation({
     mutationFn: (data: CreateTaskPayload) => createTask(data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: TASKS_KEY });
-    },
+    onSuccess: () => refreshTasks(queryClient),
   });
 }
 
@@ -35,9 +40,7 @@ export function useUpdateTask() {
 
   return useMutation({
     mutationFn: ({ id, data }: { id: number; data: UpdateTaskPayload }) => updateTask(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: TASKS_KEY });
-    },
+    onSuccess: () => refreshTasks(queryClient),
   });
 }
 
@@ -46,9 +49,7 @@ export function useToggleTask() {
 
   return useMutation({
     mutationFn: (id: number) => toggleTask(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: TASKS_KEY });
-    },
+    onSuccess: () => refreshTasks(queryClient),
   });
 }
 
@@ -57,9 +58,7 @@ export function useReorderTasks() {
 
   return useMutation({
     mutationFn: (ids: number[]) => reorderTasks(ids),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: TASKS_KEY });
-    },
+    onSuccess: () => refreshTasks(queryClient),
   });
 }
 
@@ -68,8 +67,6 @@ export function useDeleteTask() {
 
   return useMutation({
     mutationFn: (id: number) => deleteTask(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: TASKS_KEY });
-    },
+    onSuccess: () => refreshTasks(queryClient),
   });
 }

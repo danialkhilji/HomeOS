@@ -24,7 +24,7 @@ Follow the [Development Guide](docs/DEVELOPMENT.md) to set up the project locall
 - Python 3.12+, FastAPI, SQLAlchemy (async), SQLite
 - Use the `homeos` conda environment for all Python work
 - Lint with `ruff check app/` — must pass with zero errors
-- Follow the module pattern: `models.py` → `schemas.py` → `service.py` → `router.py`
+- Follow the module pattern: `models.py` → `schemas.py` → `service.py` → `router.py` (`models.py` only when the module stores data)
 - Business logic goes in the service layer, not the router
 
 ### Frontend (TypeScript/React)
@@ -37,9 +37,10 @@ Follow the [Development Guide](docs/DEVELOPMENT.md) to set up the project locall
 ## Testing
 
 - All backend tests must pass before submitting a PR: `pytest tests/ -v` (they use a temporary database, so your local data is safe)
-- TypeScript must compile cleanly: `npx tsc --noEmit`
+- Backend lint must pass: `ruff check app/`
+- TypeScript must compile cleanly: `npx tsc -b`
 - Frontend must build: `npm run build`
-- The pre-push hook runs all three checks automatically
+- CI runs all four on your pull request. The [Development Guide](docs/DEVELOPMENT.md#checks-before-pushing) shows how to run them before every push
 - Add tests for new backend endpoints
 
 ## Pull Request Guidelines

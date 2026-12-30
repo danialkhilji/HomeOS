@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import datetime
 
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,7 +10,9 @@ logger = get_logger(__name__)
 
 
 async def reset_recurring_tasks(db: AsyncSession) -> None:
-    now = datetime.now(UTC)
+    # The scheduler runs this at 00:01 local time (TZ), so check the local date: in UTC it
+    # can still be Sunday or the last day of the month, and the reset would be skipped
+    now = datetime.now()
     weekday = now.weekday()
     day_of_month = now.day
 

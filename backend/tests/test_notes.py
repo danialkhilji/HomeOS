@@ -91,6 +91,39 @@ async def test_update_note(client):
 
 
 @pytest.mark.asyncio
+async def test_update_note_author(client, member):
+    create = await client.post("/api/v1/notes", json={"content": "Coming home late"})
+    note_id = create.json()["id"]
+
+    response = await client.put(f"/api/v1/notes/{note_id}", json={"content": "Coming home late", "author_id": member["id"]})
+    assert response.status_code == 200
+    assert response.json()["author_id"] == member["id"]
+    assert response.json()["author"]["name"] == "Danial"
+
+    response = await client.put(f"/api/v1/notes/{note_id}", json={"content": "Coming home late", "author_id": None})
+    assert response.json()["author_id"] is None
+    assert response.json()["author"] is None
+
+
+@pytest.mark.asyncio
+async def test_update_note_text_keeps_author(client, member):
+    create = await client.post("/api/v1/notes", json={"content": "Buy milk", "author_id": member["id"]})
+    note_id = create.json()["id"]
+
+    response = await client.put(f"/api/v1/notes/{note_id}", json={"content": "Buy oat milk"})
+    assert response.json()["author_id"] == member["id"]
+
+
+@pytest.mark.asyncio
+async def test_update_note_invalid_author(client):
+    create = await client.post("/api/v1/notes", json={"content": "Test note"})
+    note_id = create.json()["id"]
+
+    response = await client.put(f"/api/v1/notes/{note_id}", json={"content": "Test note", "author_id": 999})
+    assert response.status_code == 404
+
+
+@pytest.mark.asyncio
 async def test_update_nonexistent_note(client):
     response = await client.put("/api/v1/notes/999", json={"content": "Test"})
     assert response.status_code == 404
