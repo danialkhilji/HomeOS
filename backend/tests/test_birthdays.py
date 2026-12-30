@@ -40,6 +40,19 @@ async def test_create_birthday(client):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(("month", "day"), [(4, 31), (2, 30), (6, 31)])
+async def test_create_birthday_rejects_impossible_dates(client, month, day):
+    response = await client.post("/api/v1/birthdays", json={"name": "Danial", "month": month, "day": day})
+    assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_create_birthday_on_leap_day(client):
+    response = await client.post("/api/v1/birthdays", json={"name": "Danial", "month": 2, "day": 29})
+    assert response.status_code == 201
+
+
+@pytest.mark.asyncio
 async def test_birthdays_by_date(client):
     await client.post("/api/v1/birthdays", json={"name": "Danial", "month": 8, "day": 15})
     await client.post("/api/v1/birthdays", json={"name": "Ali", "month": 8, "day": 20})
