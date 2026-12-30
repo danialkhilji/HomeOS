@@ -12,6 +12,8 @@ class NoteCreate(BaseModel):
 
 class NoteUpdate(BaseModel):
     content: str = Field(min_length=1, max_length=500)
+    # Left out, the author stays as it is; null removes it
+    author_id: int | None = None
 
 
 class NoteResponse(BaseModel):

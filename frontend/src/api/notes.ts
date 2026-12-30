@@ -8,6 +8,7 @@ export interface CreateNotePayload {
 
 export interface UpdateNotePayload {
   content: string;
+  author_id?: number | null;
 }
 
 export async function fetchNotes(): Promise<Note[]> {
