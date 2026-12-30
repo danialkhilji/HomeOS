@@ -25,7 +25,7 @@ Built for our own family kitchen, where it runs every day on an old laptop and a
 ## Why HomeOS
 
 - Free, with no subscription and no account to sign up for
-- Your tasks, lists, notes and birthdays stay on your own machine. The only outside calls are for weather ([Open-Meteo](https://open-meteo.com)) and prayer times ([AlAdhan](https://aladhan.com/prayer-times-api)), which send your coordinates.
+- Your tasks, lists, notes and birthdays stay on your own machine. The only outside calls are for weather ([Open-Meteo](https://open-meteo.com)) and prayer times ([AlAdhan](https://aladhan.com/prayer-times-api)), which send your coordinates. If you turn on the shift schedule, HomeOS also downloads that one calendar link.
 - No API keys to set up
 - Runs on hardware you probably already have
 - A self-hosted alternative to Skylight and DAKboard
