@@ -100,11 +100,7 @@ function StepButton({ label, disabled, onStep, children }: StepButtonProps) {
       onClick={click}
       onPointerDown={start}
       onPointerUp={stop}
-      onPointerLeave={() => {
-        // No click follows once the pointer leaves, so don't hold back the next one
-        stop();
-        repeated.current = false;
-      }}
+      onPointerLeave={stop}
       onPointerCancel={stop}
       onContextMenu={(e) => e.preventDefault()}
       disabled={disabled}
