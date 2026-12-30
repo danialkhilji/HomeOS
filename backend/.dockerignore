@@ -6,3 +6,6 @@ __pycache__
 htmlcov
 .coverage
 *.egg-info
+# Local settings can hold secrets such as the shift calendar link
+.env
+.env.*
