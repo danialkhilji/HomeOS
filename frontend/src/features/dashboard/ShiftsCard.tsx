@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { Card, CalendarIcon, ChevronRightIcon } from "../../components";
 import { TAP_SPRING } from "../../constants";
 import { useShiftSchedule } from "../../hooks/useShifts";
+import { toDateKey } from "./binDates";
 import { plainLabel, shiftStatus, timeRange12, weekRows } from "./shiftDisplay";
 import ShiftIcon from "./ShiftIcon";
 import ShiftRotaModal from "./ShiftRotaModal";
@@ -18,9 +19,18 @@ function useNow(intervalMs = 60 * 1000): Date {
 }
 
 export default function ShiftsCard() {
-  const { data, isLoading } = useShiftSchedule();
+  const { data, isLoading, refetch } = useShiftSchedule();
   const now = useNow();
   const [rotaOpen, setRotaOpen] = useState(false);
+  // A new key each time the rota opens, so it starts again on this month and today
+  const [rotaKey, setRotaKey] = useState(0);
+
+  // After midnight the list would still start with yesterday, so fetch the new week straight away
+  const todayKey = toDateKey(now);
+  const firstDay = data?.days[0]?.date;
+  useEffect(() => {
+    if (firstDay && firstDay !== todayKey) void refetch();
+  }, [firstDay, todayKey, refetch]);
 
   // Hidden unless a shift calendar link is set up
   if (isLoading || !data?.enabled) return null;
@@ -89,7 +99,10 @@ export default function ShiftsCard() {
             type="button"
             whileTap={{ scale: 0.98 }}
             transition={TAP_SPRING}
-            onClick={() => setRotaOpen(true)}
+            onClick={() => {
+              setRotaKey((key) => key + 1);
+              setRotaOpen(true);
+            }}
             className="mt-3 w-full min-h-[44px] flex items-center gap-2.5 rounded-xl border border-border bg-surface-dim px-3 py-1.5 text-left"
           >
             <CalendarIcon size={18} className="text-primary shrink-0" />
@@ -99,7 +112,7 @@ export default function ShiftsCard() {
         </>
       )}
 
-      <ShiftRotaModal open={rotaOpen} onClose={() => setRotaOpen(false)} title={title} />
+      <ShiftRotaModal key={rotaKey} open={rotaOpen} onClose={() => setRotaOpen(false)} title={title} />
     </Card>
   );
 }

@@ -112,13 +112,9 @@ export function shiftStatus(schedule: ShiftSchedule, now: Date): ShiftStatus {
   }
 
   const today = schedule.days[0]?.shifts ?? [];
+  // Timed shifts come first, so an all-day entry such as "On call" doesn't hide a shift that's on now
   for (const shift of today) {
-    if (shift.kind === "leave") {
-      return { icon: "leave", lead: "On leave today", detail: "", atWork: false };
-    }
-    if (shift.all_day || !shift.start_time || !shift.end_time) {
-      return { icon: shift.kind, lead: "Today", detail: plainLabel(shift), atWork: false };
-    }
+    if (shift.kind === "leave" || shift.all_day || !shift.start_time || !shift.end_time) continue;
     const start = toMinutes(shift.start_time);
     let end = toMinutes(shift.end_time);
     if (shift.ends_next_day || end === 0) end += 24 * 60; // runs past midnight
@@ -131,6 +127,14 @@ export function shiftStatus(schedule: ShiftSchedule, now: Date): ShiftStatus {
     if (nowMinutes < end) {
       return { icon: shift.kind, lead: "At work", detail: `home around ${time12(shift.end_time, true)}`, atWork: true };
     }
+  }
+
+  if (today.some((shift) => shift.kind === "leave")) {
+    return { icon: "leave", lead: "On leave today", detail: "", atWork: false };
+  }
+  const allDay = today.find((shift) => shift.all_day || !shift.start_time || !shift.end_time);
+  if (allDay) {
+    return { icon: allDay.kind, lead: "Today", detail: plainLabel(allDay), atWork: false };
   }
 
   const lead = today.length > 0 ? "Home now" : "Home today";
