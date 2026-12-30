@@ -166,6 +166,9 @@ export interface BinScheduleResponse {
   collections: BinCollection[];
 }
 
+// Worked out from the shift name on the server, for colours
+export type ShiftKind = "early" | "day" | "late" | "night" | "leave" | "other";
+
 export interface Shift {
   title: string;
   // Local times as HH:MM; null for all-day entries
@@ -173,6 +176,9 @@ export interface Shift {
   end_time: string | null;
   all_day: boolean;
   ends_next_day: boolean;
+  kind: ShiftKind;
+  // Up to 4 characters for chips, e.g. "Late 1 shift" -> "L1"
+  short: string;
 }
 
 export interface ShiftDay {
@@ -187,6 +193,22 @@ export interface ShiftSchedule {
   days: ShiftDay[];
   // A shift that started before today and is still running
   ongoing: Shift | null;
+  updated_at: string | null;
+  stale: boolean;
+  error: boolean;
+}
+
+export interface ShiftRota {
+  enabled: boolean;
+  title: string | null;
+  // First day covered (start of this month) and last day with a published shift
+  start: string | null;
+  end: string | null;
+  // Only days that have shifts, in date order
+  days: ShiftDay[];
+  // The Saturday of the next weekend with no shifts
+  next_weekend_off: string | null;
+  next_leave: string | null;
   updated_at: string | null;
   stale: boolean;
   error: boolean;
