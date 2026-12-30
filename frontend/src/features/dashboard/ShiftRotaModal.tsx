@@ -5,8 +5,9 @@ import { TAP_SPRING } from "../../constants";
 import { useShiftRota } from "../../hooks/useShifts";
 import { DAYS, MONTHS, getDaysInMonth, getFirstDayOfMonth } from "../calendar/calendarUtils";
 import { addDays, formatShortDate, parseLocalDate, toDateKey } from "./binDates";
-import { KIND_LABELS, KIND_ORDER, KIND_STYLES, fullTimes } from "./shiftDisplay";
+import { KIND_LABELS, KIND_ORDER, KIND_STYLES, plainLabel, timeRange12 } from "./shiftDisplay";
 import ShiftChip from "./ShiftChip";
+import ShiftIcon from "./ShiftIcon";
 
 interface ShiftRotaModalProps {
   open: boolean;
@@ -185,17 +186,30 @@ export default function ShiftRotaModal({ open, onClose, title }: ShiftRotaModalP
           <div className="pt-3 border-t border-border">
             <h4 className="text-sm font-semibold text-text-muted mb-2">{formatShortDate(selected)}</h4>
             {selectedShifts.length > 0 ? (
-              <div className="space-y-2">
+              <div className="space-y-3">
                 {selectedShifts.map((shift, index) => (
-                  <div key={index} className="flex items-center gap-2">
-                    <ShiftChip shift={shift} />
-                    <span className="text-base text-text">{shift.title}</span>
-                    <span className="ml-auto text-sm text-text-muted">{fullTimes(shift)}</span>
+                  <div key={index} className="flex items-center gap-3">
+                    <span className="shrink-0">
+                      <ShiftIcon kind={shift.kind} />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-base font-semibold text-text">{plainLabel(shift)}</p>
+                      {/* The rota's own name, e.g. "Twilight 2 shift", for anyone who needs it */}
+                      {plainLabel(shift) !== shift.title && (
+                        <p className="text-xs text-text-muted">{shift.title}</p>
+                      )}
+                    </div>
+                    <span className="ml-auto text-base text-text-muted whitespace-nowrap">
+                      {timeRange12(shift)}
+                    </span>
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-text-faint">{beyondRota ? "Not published yet" : "Off"}</p>
+              <div className="flex items-center gap-3">
+                <ShiftIcon kind="off" />
+                <span className="text-base text-text-faint">{beyondRota ? "Not published yet" : "Off"}</span>
+              </div>
             )}
           </div>
 

@@ -1,7 +1,7 @@
-import type { Shift, ShiftKind, ShiftSchedule } from "../../types";
-import { parseLocalDate } from "./binDates";
+import type { Shift, ShiftDay, ShiftKind, ShiftSchedule } from "../../types";
+import { formatShortDate, parseLocalDate } from "./binDates";
 
-// Chip colours per kind of shift, from the theme
+// Chip colours per kind of shift, from the theme (used in the full rota calendar)
 export const KIND_STYLES: Record<ShiftKind, string> = {
   early: "bg-warning text-white",
   day: "bg-primary-light text-text",
@@ -13,9 +13,9 @@ export const KIND_STYLES: Record<ShiftKind, string> = {
 };
 
 export const KIND_LABELS: Record<ShiftKind, string> = {
-  early: "Early",
+  early: "Morning",
   day: "Day",
-  late: "Late",
+  late: "Evening",
   night: "Night",
   leave: "Leave",
   other: "Other",
@@ -23,44 +23,84 @@ export const KIND_LABELS: Record<ShiftKind, string> = {
 
 export const KIND_ORDER: ShiftKind[] = ["early", "day", "late", "night", "leave", "other"];
 
+const PLAIN_LABELS: Record<Exclude<ShiftKind, "other">, string> = {
+  early: "Morning shift",
+  day: "Day shift",
+  late: "Evening shift",
+  night: "Night shift",
+  leave: "Leave",
+};
+
+// Plain words instead of rota codes; other shifts keep their own name without filler,
+// e.g. "SPA 2 shift" -> "SPA"
+export function plainLabel(shift: Shift): string {
+  if (shift.kind !== "other") return PLAIN_LABELS[shift.kind];
+  const words = shift.title.split(/\s+/).filter((word) => word && !/^(shift|duty|\d+)$/i.test(word));
+  return words.join(" ") || "Shift";
+}
+
 function toMinutes(time: string): number {
   const [hours = 0, minutes = 0] = time.split(":").map(Number);
   return hours * 60 + minutes;
 }
 
-function compactTime(time: string, isEnd: boolean): string {
+// 12-hour times like the prayer times: "10am", "8:30am", "4pm", "midnight"
+export function time12(time: string, isEnd = false): string {
   const [hours = 0, minutes = 0] = time.split(":").map(Number);
-  // A shift ending at midnight reads as 24, as on most rotas
-  const hour = isEnd && hours === 0 && minutes === 0 ? 24 : hours;
-  return minutes === 0 ? String(hour) : `${hour}:${String(minutes).padStart(2, "0")}`;
+  if (hours === 0 && minutes === 0) return isEnd ? "midnight" : "12am";
+  const suffix = hours < 12 ? "am" : "pm";
+  const hour = hours % 12 || 12;
+  return minutes === 0 ? `${hour}${suffix}` : `${hour}:${String(minutes).padStart(2, "0")}${suffix}`;
 }
 
-// Short times for the week strip: "8–16", "22–8:30", "16–24"
-export function compactTimes(shift: Shift): string {
+// "10am – 6pm", "4pm – midnight", "10pm – 8:30am"
+export function timeRange12(shift: Shift): string {
   if (shift.all_day || !shift.start_time || !shift.end_time) return "All day";
-  return `${compactTime(shift.start_time, false)}–${compactTime(shift.end_time, true)}`;
-}
-
-// Full times for details: "08:00–16:00" or "22:00 → 08:30 next day"
-export function fullTimes(shift: Shift): string {
-  if (shift.all_day || !shift.start_time || !shift.end_time) return "All day";
-  if (shift.ends_next_day) return `${shift.start_time} → ${shift.end_time} next day`;
-  return `${shift.start_time}–${shift.end_time}`;
+  return `${time12(shift.start_time)} – ${time12(shift.end_time, true)}`;
 }
 
 export function weekdayShort(date: string): string {
   return parseLocalDate(date).toLocaleDateString("en-GB", { weekday: "short" });
 }
 
+export interface WeekRow {
+  key: string;
+  // Empty on the second shift of the same day
+  dateLabel: string;
+  // null for a day off
+  shift: Shift | null;
+}
+
+// The days after today as list rows: one row per day, even when several days off are in a row
+export function weekRows(days: ShiftDay[]): WeekRow[] {
+  const rows: WeekRow[] = [];
+  for (const day of days.slice(1)) {
+    if (day.shifts.length === 0) {
+      rows.push({ key: day.date, dateLabel: formatShortDate(day.date), shift: null });
+      continue;
+    }
+    day.shifts.forEach((shift, index) => {
+      rows.push({
+        key: `${day.date}-${index}`,
+        dateLabel: index === 0 ? formatShortDate(day.date) : "",
+        shift,
+      });
+    });
+  }
+  return rows;
+}
+
 export interface ShiftStatus {
+  // Kind of shift for the icon, or "off" for the house
+  icon: ShiftKind | "off";
   lead: string;
   detail: string;
   atWork: boolean;
 }
 
 /**
- * One-line summary for the card, worked out from the device clock so it changes on time,
- * e.g. "At work now · Late 1 shift until 20:00" or "Off today · next shift Thu at 10:00".
+ * Today in one friendly line, worked out from the device clock so it changes on time, e.g.
+ * "At work · home around 8pm", "Working tonight from 10pm", "Home today · next shift tomorrow at 10am".
  */
 export function shiftStatus(schedule: ShiftSchedule, now: Date): ShiftStatus {
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
@@ -68,42 +108,41 @@ export function shiftStatus(schedule: ShiftSchedule, now: Date): ShiftStatus {
   // A night shift from yesterday that hasn't finished yet
   const ongoing = schedule.ongoing;
   if (ongoing?.end_time && nowMinutes < toMinutes(ongoing.end_time)) {
-    return { lead: "At work now", detail: `${ongoing.title} until ${ongoing.end_time}`, atWork: true };
+    return { icon: ongoing.kind, lead: "At work", detail: `home around ${time12(ongoing.end_time, true)}`, atWork: true };
   }
 
   const today = schedule.days[0]?.shifts ?? [];
   for (const shift of today) {
     if (shift.kind === "leave") {
-      return { lead: "On leave today", detail: shift.title, atWork: false };
+      return { icon: "leave", lead: "On leave today", detail: "", atWork: false };
     }
     if (shift.all_day || !shift.start_time || !shift.end_time) {
-      return { lead: "Today", detail: shift.title, atWork: false };
+      return { icon: shift.kind, lead: "Today", detail: plainLabel(shift), atWork: false };
     }
     const start = toMinutes(shift.start_time);
     let end = toMinutes(shift.end_time);
     if (shift.ends_next_day || end === 0) end += 24 * 60; // runs past midnight
     if (nowMinutes < start) {
-      return {
-        lead: "Working today",
-        detail: `${shift.title}, ${shift.start_time}–${shift.end_time}`,
-        atWork: false,
-      };
+      const tonight = shift.kind === "night" || start >= 17 * 60;
+      return tonight
+        ? { icon: shift.kind, lead: "Working tonight", detail: `from ${time12(shift.start_time)}`, atWork: false }
+        : { icon: shift.kind, lead: "Working today", detail: timeRange12(shift), atWork: false };
     }
     if (nowMinutes < end) {
-      return { lead: "At work now", detail: `${shift.title} until ${shift.end_time}`, atWork: true };
+      return { icon: shift.kind, lead: "At work", detail: `home around ${time12(shift.end_time, true)}`, atWork: true };
     }
   }
 
-  const lead = today.length > 0 ? "Finished for today" : "Off today";
+  const lead = today.length > 0 ? "Home now" : "Home today";
   for (let index = 1; index < schedule.days.length; index++) {
     const day = schedule.days[index];
     const next = day?.shifts[0];
     if (!day || !next) continue;
     const when = index === 1 ? "tomorrow" : weekdayShort(day.date);
-    let detail = `next shift ${when} at ${next.start_time}`;
+    let detail = `next shift ${when} at ${time12(next.start_time ?? "")}`;
     if (next.kind === "leave") detail = `on leave ${when}`;
-    else if (next.all_day || !next.start_time) detail = `next: ${next.title} ${when}`;
-    return { lead, detail, atWork: false };
+    else if (next.all_day || !next.start_time) detail = `${plainLabel(next)} ${when}`;
+    return { icon: "off", lead, detail, atWork: false };
   }
-  return { lead, detail: "no more shifts this week", atWork: false };
+  return { icon: "off", lead, detail: "no shifts this week", atWork: false };
 }
