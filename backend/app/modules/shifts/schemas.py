@@ -35,7 +35,7 @@ class ShiftScheduleResponse(BaseModel):
     updated_at: datetime | None = None
     # True when the latest fetch failed and the last good copy is shown
     stale: bool = False
-    # True when the calendar has never loaded
+    # True when the calendar has never loaded, or can't be read
     error: bool = False
 
 

@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import time
 from datetime import date, datetime, timedelta
@@ -171,6 +172,19 @@ def test_shifts_on_the_same_day_are_in_time_order():
     assert [s.title for s in days[0].shifts] == ["Morning", "Evening"]
 
 
+def test_a_broken_repeating_shift_is_skipped():
+    days, _ = schedule(
+        timed("Broken", at(TODAY, 8), at(TODAY, 16), "RRULE:FREQ=SOMETIMES"),
+        timed("Early shift", at(TODAY + timedelta(days=1), 8), at(TODAY + timedelta(days=1), 16)),
+    )
+    assert [s.title for d in days for s in d.shifts] == ["Early shift"]
+
+
+def test_long_all_day_entries_only_cover_the_days_shown():
+    days, _ = schedule(all_day("Career break", date(2020, 1, 1), date(2035, 1, 1)))
+    assert [len(d.shifts) for d in days] == [1] * 7
+
+
 # --- Settings ---
 
 
@@ -336,6 +350,42 @@ async def test_failed_update_is_retried_after_a_few_minutes(client, link, monkey
     assert len(calls) == 2
 
 
+@pytest.mark.asyncio
+async def test_requests_during_the_first_download_wait_for_it(client, link, monkeypatch):
+    calls = []
+
+    async def slow_download(url):
+        calls.append(url)
+        await asyncio.sleep(0.05)
+        return todays_calendar()
+
+    monkeypatch.setattr(service, "_download", slow_download)
+    week, rota = await asyncio.gather(client.get("/api/v1/shifts"), client.get("/api/v1/shifts/rota"))
+
+    assert len(calls) == 1
+    assert week.json()["error"] is False and week.json()["days"][0]["shifts"]
+    assert rota.json()["error"] is False and rota.json()["days"]
+
+
+@pytest.mark.asyncio
+async def test_unreadable_calendar_shows_an_error_instead_of_failing(client, link, monkeypatch, caplog):
+    async def broken_feed(url):
+        today = date.today()
+        return ics(timed("Clinic", at(today, 9), at(today, 17), "RRULE:FREQ=DAILY;UNTIL=notadate"))
+
+    monkeypatch.setattr(service, "_download", broken_feed)
+    with caplog.at_level(logging.INFO):
+        week = await client.get("/api/v1/shifts")
+        rota = await client.get("/api/v1/shifts/rota")
+
+    for response in (week, rota):
+        assert response.status_code == 200
+        assert response.json()["error"] is True and response.json()["days"] == []
+        assert SECRET not in response.text
+    assert any("could not be read" in r.getMessage() for r in caplog.records)
+    assert all(SECRET not in r.getMessage() for r in caplog.records)
+
+
 # --- Shift kinds and labels ---
 
 
@@ -409,6 +459,12 @@ def test_rota_has_an_end_even_for_endless_repeats():
     result = rota(timed("Clinic", at(date(2026, 12, 1), 9), at(date(2026, 12, 1), 17), "RRULE:FREQ=WEEKLY"))
     assert result.end <= date(2026, 12, 1) + timedelta(days=service.ROTA_MAX_DAYS)
     assert 50 <= len(result.days) <= 54
+
+
+def test_rota_has_an_end_even_for_a_long_all_day_entry():
+    result = rota(all_day("Career break", date(2026, 12, 20), date(2035, 1, 1)))
+    assert result.end < date(2026, 12, 1) + timedelta(days=service.ROTA_MAX_DAYS)
+    assert result.days[0].date == date(2026, 12, 20)
 
 
 def test_empty_rota():

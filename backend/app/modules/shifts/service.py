@@ -4,6 +4,7 @@ The link is treated as a secret: it is only read from settings, fetched on the s
 logged or returned by the API.
 """
 
+import asyncio
 import re
 from collections.abc import Iterator
 from datetime import date, datetime, time, timedelta
@@ -51,14 +52,17 @@ _calendar: icalendar.Calendar | None = None
 _fetched_at: datetime | None = None
 _last_attempt: datetime | None = None
 _last_failed = False
+# One download at a time, so requests that arrive during the first one wait for it
+_refresh_lock = asyncio.Lock()
 
 
 def reset_cache() -> None:
-    global _calendar, _fetched_at, _last_attempt, _last_failed
+    global _calendar, _fetched_at, _last_attempt, _last_failed, _refresh_lock
     _calendar = None
     _fetched_at = None
     _last_attempt = None
     _last_failed = False
+    _refresh_lock = asyncio.Lock()
 
 
 def is_enabled() -> bool:
@@ -116,8 +120,12 @@ def _needs_refresh(now: datetime, manual: bool = False) -> bool:
 
 
 async def _load_calendar(now: datetime, refresh: bool = False) -> icalendar.Calendar | None:
-    if _needs_refresh(now, manual=refresh):
-        await _refresh(now)
+    # Without a copy yet, wait for a download that is already running instead of showing an error
+    if _needs_refresh(now, manual=refresh) or (_calendar is None and _refresh_lock.locked()):
+        async with _refresh_lock:
+            # Another request may have finished a download while this one waited
+            if _needs_refresh(now, manual=refresh):
+                await _refresh(now)
     return _calendar
 
 
@@ -177,15 +185,18 @@ def _shifts_between(
     Timed shifts belong to the local day they start. All-day entries, such as annual leave,
     appear on every day they cover; their start and end are None.
     """
-    for event in recurring_ical_events.of(calendar).between(first, last):
+    # A broken repeating series is skipped rather than hiding the whole rota
+    for event in recurring_ical_events.of(calendar, skip_bad_series=True).between(first, last):
         if str(event.get("STATUS", "")).upper() == "CANCELLED":
             continue
         title = str(event.get("SUMMARY", "")).strip() or "Shift"
         start, end = event.start, event.end
 
         if not isinstance(start, datetime):
-            # All-day entry; its end date is exclusive
-            day, stop = start, max(end, start + timedelta(days=1))
+            # All-day entry; its end date is exclusive. Only the days asked for are listed, so a
+            # long entry such as a year of leave doesn't run past the end of the rota.
+            day = max(start, first)
+            stop = min(max(end, start + timedelta(days=1)), last)
             while day < stop:
                 yield day, float("-inf"), _make_shift(title), None, None
                 day += timedelta(days=1)
@@ -306,7 +317,11 @@ async def get_schedule(refresh: bool = False) -> ShiftScheduleResponse:
     if calendar is None:
         return ShiftScheduleResponse(enabled=True, title=_title(), error=True)
 
-    days, ongoing = build_schedule(calendar, now.date(), now)
+    try:
+        days, ongoing = build_schedule(calendar, now.date(), now)
+    except Exception as exc:  # noqa: BLE001 - a malformed calendar shows an error, not a crash
+        logger.warning("Shift calendar could not be read (%s)", type(exc).__name__)
+        return ShiftScheduleResponse(enabled=True, title=_title(), error=True)
     return ShiftScheduleResponse(
         enabled=True,
         title=_title(),
@@ -326,7 +341,11 @@ async def get_rota() -> ShiftRotaResponse:
     if calendar is None:
         return ShiftRotaResponse(enabled=True, title=_title(), error=True)
 
-    rota = build_rota(calendar, now.date())
+    try:
+        rota = build_rota(calendar, now.date())
+    except Exception as exc:  # noqa: BLE001 - a malformed calendar shows an error, not a crash
+        logger.warning("Shift calendar could not be read (%s)", type(exc).__name__)
+        return ShiftRotaResponse(enabled=True, title=_title(), error=True)
     rota.updated_at = _fetched_at
     rota.stale = _last_failed
     return rota
