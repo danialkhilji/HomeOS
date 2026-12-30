@@ -1,10 +1,11 @@
 #!/bin/bash
-# Back up the HomeOS database from the running backend container.
+# Back up the HomeOS database and member photos from the running backend container.
 # Run it from the HomeOS folder. Backups go to ~/homeos-backups, or HOMEOS_BACKUP_DIR if set.
 
 BACKUP_DIR="${HOMEOS_BACKUP_DIR:-$HOME/homeos-backups}"
 TIMESTAMP=$(date +%Y-%m-%d)
 BACKUP_FILE="$BACKUP_DIR/homeos-$TIMESTAMP.db"
+AVATARS_FILE="$BACKUP_DIR/homeos-avatars-$TIMESTAMP.tar.gz"
 KEEP_DAYS=7
 
 mkdir -p "$BACKUP_DIR"
@@ -31,7 +32,19 @@ else
 fi
 docker compose exec -T backend rm -f /tmp/homeos-backup.db
 
+# Member photos are stored next to the database; the folder only exists once someone adds one
+if docker compose exec -T backend test -d /app/data/avatars; then
+    if docker compose exec -T backend tar -czf - -C /app/data avatars > "$AVATARS_FILE"; then
+        echo "Photos saved: $AVATARS_FILE"
+    else
+        rm -f "$AVATARS_FILE"
+        echo "Error: Photo backup failed"
+        exit 1
+    fi
+fi
+
 find "$BACKUP_DIR" -name "homeos-*.db" -mtime +$KEEP_DAYS -delete 2>/dev/null
+find "$BACKUP_DIR" -name "homeos-avatars-*.tar.gz" -mtime +$KEEP_DAYS -delete 2>/dev/null
 
 BACKUP_COUNT=$(find "$BACKUP_DIR" -name "homeos-*.db" | wc -l | tr -d " ")
 echo "Backups retained: $BACKUP_COUNT"
