@@ -103,17 +103,26 @@ When you're ready to release a new version:
    - `frontend/package-lock.json` — the two `version` lines at the top (e.g. `"1.4.0"`). Edit them by hand, because `npm install` can add unrelated changes
    - `frontend/src/features/settings/SettingsPage.tsx` — display text (e.g. `HomeOS v1.4`)
 
-2. Update `CHANGELOG.md` with what changed in this version
+2. Update `CHANGELOG.md` with what changed in this version, and run `npm audit` in `frontend/`. Fix anything it reports before releasing
 
 3. Commit, push, and merge `develop` into `main`
 
-4. Publish a GitHub release from `main`. This creates the tag and starts the "Publish Docker images" workflow. Pushing a tag on its own does not.
+4. Publish a GitHub release from `main`. This creates the tag and starts the "Publish Docker images" workflow. Pushing a tag on its own does not. The release notes are the version's section of the CHANGELOG:
 ```bash
-gh release create v1.4 --target main --title "v1.4" --notes-file release-notes.md
+git checkout main && git pull
+awk '/^## v1.4/{f=1;next} /^---/{if(f)exit} f' CHANGELOG.md > /tmp/release-notes.md
+gh release create v1.4 --target main --title "v1.4" --notes-file /tmp/release-notes.md
 ```
 Or on GitHub: Releases → Draft a new release → type the new tag (e.g. `v1.4`), target `main`, add notes, Publish.
 
-5. Check the "Publish Docker images" run in the Actions tab (about 10 minutes). The first time, set the `homeos-backend` and `homeos-frontend` packages to public in their package settings.
+5. Check the "Publish Docker images" run in the Actions tab (a few minutes). The first time, set the `homeos-backend` and `homeos-frontend` packages to public in their package settings.
+
+6. Merge `main` back into `develop`, so `develop` doesn't show "1 commit behind main" (the release PR's merge commit only exists on `main`):
+```bash
+git switch develop && git pull
+git merge origin/main
+git push
+```
 
 To check the Docker workflow still works without publishing anything, for example after changing it, open Actions → Publish Docker images → Run workflow. It builds both images exactly like a release but uploads nothing.
 
