@@ -73,6 +73,19 @@ async def test_calendar_by_date_includes_both(client):
 
 
 @pytest.mark.asyncio
+async def test_calendar_shows_leap_day_birthdays_on_the_28th_in_other_years(client):
+    await client.post("/api/v1/birthdays", json={"name": "Danial", "month": 2, "day": 29})
+
+    other_year = (await client.get("/api/v1/calendar/by-date?date=2027-02-28")).json()
+    assert [b["name"] for b in other_year["birthdays"]] == ["Danial"]
+
+    leap_year_28th = (await client.get("/api/v1/calendar/by-date?date=2028-02-28")).json()
+    leap_day = (await client.get("/api/v1/calendar/by-date?date=2028-02-29")).json()
+    assert leap_year_28th["birthdays"] == []
+    assert [b["name"] for b in leap_day["birthdays"]] == ["Danial"]
+
+
+@pytest.mark.asyncio
 async def test_calendar_by_date_empty(client):
     response = await client.get("/api/v1/calendar/by-date?date=2026-12-25")
     data = response.json()

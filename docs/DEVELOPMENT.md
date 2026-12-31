@@ -2,9 +2,12 @@
 
 ## Setup
 
+You need Python 3.12 and Node.js 24, the versions CI and the Docker images use. For Docker, see [below](#docker-recommended).
+
 ### Backend
 
 ```bash
+conda create -n homeos python=3.12   # first time only
 conda activate homeos
 cd backend
 pip install -e ".[dev]"
@@ -21,7 +24,7 @@ npm install
 npm run dev
 ```
 
-Frontend runs at `http://localhost:5173`
+Frontend runs at `http://localhost:5173` and passes `/api` requests to the backend on port 8000, so start the backend first.
 
 ### Docker (recommended)
 
@@ -33,7 +36,7 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 
 `docker-compose.yml` on its own pulls the published release images, so it won't include your local changes. The dev file builds from source and tags the images `homeos-backend:dev` and `homeos-frontend:dev`.
 
-App runs at `http://localhost`. Backend on port 8000, frontend on port 80 via nginx.
+App runs at `http://localhost`. The dev file also publishes the backend on port 8000, so the API docs are at `http://localhost:8000/docs`. The release setup keeps that port closed.
 
 To stop: `docker compose down`
 
@@ -60,7 +63,7 @@ pytest tests/test_health.py   # run a specific test file
 pytest tests/ -v --cov=app    # run with coverage report
 ```
 
-Tests use an in-memory SQLite database — each test gets a fresh database so tests don't interfere with each other.
+Tests use their own SQLite database and avatar folder in a temporary directory, deleted when the run ends, so your own `homeos.db` is never touched. Each test starts with empty tables.
 
 Frontend component tests use Vitest and React Testing Library in a jsdom environment:
 
@@ -72,16 +75,21 @@ npx vitest                    # watch mode while you work
 
 Test files sit next to the component they cover (`TaskList.test.tsx` next to `TaskList.tsx`). Mock the functions in `src/api/` with `vi.mock` instead of calling the backend.
 
-## Pre-Push Checks
+## Checks Before Pushing
 
-Run all checks (backend tests, frontend type check, frontend build) manually before pushing:
+These are the checks CI runs on every pull request into `develop` or `main`:
 
 ```bash
-cd HomeOS
-.git/hooks/pre-push
+cd backend
+pytest tests/          # backend tests
+ruff check app/        # backend lint
+cd ../frontend
+npx tsc -b             # type check
+npm test               # component tests
+npm run build          # production build
 ```
 
-These checks also run automatically on every `git push`. If any check fails, the push is blocked.
+To run them on every `git push`, put them in `.git/hooks/pre-push` below the lines `#!/bin/sh` and `set -e`, then run `chmod +x .git/hooks/pre-push`. A failing check then blocks the push.
 
 ## Releasing a New Version
 
@@ -119,7 +127,7 @@ HomeOS/
 │   ├── app/
 │   │   ├── api/v1/   # Versioned API routes
 │   │   ├── core/     # Config, database, scheduler, logging, exceptions
-│   │   └── modules/  # Feature modules (members, tasks, shopping, notes, calendar, prayer, weather, cleanup)
+│   │   └── modules/  # Feature modules (members, tasks, shopping, notes, calendar, bins, prayer, weather, shifts, cleanup)
 │   ├── migrations/   # Alembic database migrations
 │   └── tests/
 ├── frontend/         # React application

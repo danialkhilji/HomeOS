@@ -30,6 +30,10 @@ async def update_note(db: AsyncSession, note_id: int, data: NoteUpdate) -> Note:
         raise NotFoundError("Note", note_id)
 
     note.content = data.content
+    if "author_id" in data.model_fields_set:
+        if data.author_id is not None:
+            await verify_member_exists(db, data.author_id)
+        note.author_id = data.author_id
     await db.flush()
     await db.refresh(note)
     return note

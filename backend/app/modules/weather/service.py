@@ -1,4 +1,5 @@
 import time
+from typing import Any
 
 import httpx
 
@@ -39,6 +40,8 @@ WEATHER_CODES = {
     99: ("Thunderstorm with Heavy Hail", "stormy"),
 }
 
+FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
+
 _cache: dict[str, WeatherResponse | float] = {}
 
 
@@ -49,11 +52,17 @@ def _is_cache_valid() -> bool:
     return (time.monotonic() - cached_at) < (settings.WEATHER_CACHE_MINUTES * 60)  # type: ignore[operator]
 
 
+async def _request_forecast(params: dict[str, Any]) -> dict[str, Any]:
+    async with httpx.AsyncClient() as client:
+        response = await client.get(FORECAST_URL, params=params, timeout=10)
+        response.raise_for_status()
+        return response.json()
+
+
 async def get_weather() -> WeatherResponse:
     if _is_cache_valid() and "data" in _cache:
         return _cache["data"]  # type: ignore[return-value]
 
-    url = "https://api.open-meteo.com/v1/forecast"
     params = {
         "latitude": settings.WEATHER_LATITUDE,
         "longitude": settings.WEATHER_LONGITUDE,
@@ -64,10 +73,7 @@ async def get_weather() -> WeatherResponse:
     }
 
     try:
-        async with httpx.AsyncClient() as client:
-            response = await client.get(url, params=params, timeout=10)
-            response.raise_for_status()
-            data = response.json()
+        data = await _request_forecast(params)
 
         current = data["current"]
         code = current.get("weather_code", 0)

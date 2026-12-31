@@ -7,6 +7,7 @@ from app.modules.calendar.calendar_router import router as calendar_router
 from app.modules.members.router import router as members_router
 from app.modules.notes.router import router as notes_router
 from app.modules.prayer.router import router as prayer_router
+from app.modules.shifts.router import router as shifts_router
 from app.modules.shopping.quick_add_router import router as quick_add_router
 from app.modules.shopping.router import router as shopping_router
 from app.modules.shopping.store_router import router as store_router
@@ -26,3 +27,4 @@ v1_router.include_router(prayer_router)
 v1_router.include_router(birthdays_router)
 v1_router.include_router(calendar_router)
 v1_router.include_router(bins_router)
+v1_router.include_router(shifts_router)
