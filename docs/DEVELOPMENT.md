@@ -65,6 +65,16 @@ pytest tests/ -v --cov=app    # run with coverage report
 
 Tests use their own SQLite database and avatar folder in a temporary directory, deleted when the run ends, so your own `homeos.db` is never touched. Each test starts with empty tables.
 
+Frontend component tests use Vitest and React Testing Library in a jsdom environment:
+
+```bash
+cd frontend
+npm test                      # run all tests once
+npx vitest                    # watch mode while you work
+```
+
+Test files sit next to the component they cover (`TaskList.test.tsx` next to `TaskList.tsx`). Mock the functions in `src/api/` with `vi.mock` instead of calling the backend.
+
 ## Checks Before Pushing
 
 These are the checks CI runs on every pull request into `develop` or `main`:
@@ -75,6 +85,7 @@ pytest tests/          # backend tests
 ruff check app/        # backend lint
 cd ../frontend
 npx tsc -b             # type check
+npm test               # component tests
 npm run build          # production build
 ```
 

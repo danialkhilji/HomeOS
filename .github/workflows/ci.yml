@@ -29,7 +29,7 @@ jobs:
         run: pytest tests/ -v
 
   frontend-check:
-    name: Frontend Type Check & Build
+    name: Frontend Type Check, Tests & Build
     runs-on: ubuntu-latest
 
     steps:
@@ -49,6 +49,10 @@ jobs:
       - name: Type check
         working-directory: frontend
         run: npx tsc -b
+
+      - name: Run tests
+        working-directory: frontend
+        run: npm test
 
       - name: Build
         working-directory: frontend

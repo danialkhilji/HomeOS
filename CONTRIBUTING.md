@@ -39,8 +39,9 @@ Follow the [Development Guide](docs/DEVELOPMENT.md) to set up the project locall
 - All backend tests must pass before submitting a PR: `pytest tests/ -v` (they use a temporary database, so your local data is safe)
 - Backend lint must pass: `ruff check app/`
 - TypeScript must compile cleanly: `npx tsc -b`
+- Frontend tests must pass: `npm test` in `frontend/` (Vitest + React Testing Library; test files sit next to the component as `*.test.tsx`)
 - Frontend must build: `npm run build`
-- CI runs all four on your pull request. The [Development Guide](docs/DEVELOPMENT.md#checks-before-pushing) shows how to run them before every push
+- CI runs all of these on your pull request. The [Development Guide](docs/DEVELOPMENT.md#checks-before-pushing) shows how to run them before every push
 - Add tests for new backend endpoints
 
 ## Pull Request Guidelines
